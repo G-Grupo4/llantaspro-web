@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Llantas PRO | Tienda Online & Punto de Venta (POS)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Patrón técnico sutil en fondo claro */
+    .tire-pattern-light {
+      background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* Estilos de impresión limpios para Proforma y Boleta */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-area, #printable-area * {
+        visibility: visible;
+      }
+      #printable-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 24px;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-orange-600 selection:text-white">
+
+  <!-- NOTIFICACIÓN FLOTANTE (TOAST) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Marca Llantas PRO -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-red-600 to-orange-600 flex items-center justify-center shadow-md shadow-orange-600/20 text-white">
+          <!-- Icono SVG Neumático -->
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 3v5M12 16v5M3 12h5M16 12h5M5.6 5.6l3.5 3.5M14.9 14.9l3.5 3.5M18.4 5.6l-3.5 3.5M9.1 14.9l-3.5 3.5" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xl font-black tracking-tight text-slate-900">LLANTAS <span class="text-orange-600">PRO</span></span>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+              Azure SQL Sync
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium">Neumáticos de Alto Rendimiento • Perú</p>
+        </div>
+      </div>
+
+      <!-- Selector de Modo (Autoservicio / E-Commerce vs Punto de Venta POS Vendedores) -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <button id="btn-mode-ecommerce" onclick="switchMode('ecommerce')"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-slate-900 shadow-sm border border-slate-200/80">
+          <svg class="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span>Autoservicio / E-Commerce</span>
+        </button>
+
+        <button id="btn-mode-pos" onclick="switchMode('pos')"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
+          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+          <span>Punto de Venta (POS)</span>
+          <span id="badge-proformas-pos" class="px-1.5 py-0.5 text-[10px] rounded-full bg-orange-600 text-white font-extrabold">2</span>
+        </button>
+      </div>
+
+      <!-- Estado de Sesión Activa y Acceso rápido a Login -->
+      <div class="flex items-center gap-2">
+        <button id="btn-quick-login" onclick="handleHeaderLoginClick()"
+          class="text-xs bg-white hover:bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-xl flex items-center gap-2 shadow-sm transition">
+          <span id="session-dot" class="w-2 h-2 rounded-full bg-blue-600"></span>
+          <span id="session-label" class="text-slate-700 font-semibold">Iniciar Sesión</span>
+        </button>
+        <button id="btn-logout" onclick="logoutCurrentRole()"
+          class="hidden text-xs px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold transition">
+          Salir
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 1: MODO E-COMMERCE / AUTOSERVICIO CLIENTE                       -->
+    <!-- ===================================================================== -->
+    <section id="view-ecommerce" class="space-y-6">
+      <!-- Hero Banner Promocional Luminoso -->
+      <div class="tire-pattern-light rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div class="space-y-2.5 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200 uppercase tracking-wider">
+              Instalación y Balanceo Gratis por 4 Llantas
+            </span>
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+              Garantía Oficial de Fábrica
+            </span>
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-black text-slate-900 leading-tight">
+            Encuentra la llanta ideal para tu vehículo en <span class="text-orange-600">segundos</span>
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600">
+            Arma tu cotización, genera tu <strong class="text-slate-900">Proforma al instante</strong> con código único o inicia sesión para concretar tu compra y recibir tu <strong class="text-blue-700">Boleta de Venta Electrónica</strong> directo en tu correo.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3 shrink-0">
+          <button onclick="openProformasHistoryModal()"
+            class="px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-bold text-white shadow-sm transition flex items-center gap-2">
+            <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Mis Proformas y Boletas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Layout Catálogo + Carrito Cotizador -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Columna Izquierda: Filtros y Catálogo (8 cols) -->
+        <div class="lg:col-span-8 space-y-5">
+          <!-- Barra de Filtros -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Buscar Medida / Modelo</label>
+              <input id="filter-search" type="text" oninput="renderCatalog()" placeholder="Ej. 205/55 R16, 265/70..."
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Marca</label>
+              <select id="filter-brand" onchange="renderCatalog()"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600">
+                <option value="">Todas las marcas</option>
+                <option value="Michelin">Michelin</option>
+                <option value="Bridgestone">Bridgestone</option>
+                <option value="Goodyear">Goodyear</option>
+                <option value="Pirelli">Pirelli</option>
+                <option value="Continental">Continental</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Aro (Rin)</label>
+              <select id="filter-rim" onchange="renderCatalog()"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600">
+                <option value="">Todos los aros</option>
+                <option value="R14">Aro 14 (R14)</option>
+                <option value="R15">Aro 15 (R15)</option>
+                <option value="R16">Aro 16 (R16)</option>
+                <option value="R17">Aro 17 (R17)</option>
+                <option value="R18">Aro 18 (R18)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tipo Vehículo</label>
+              <select id="filter-category" onchange="renderCatalog()"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600">
+                <option value="">Todos</option>
+                <option value="Auto">Auto</option>
+                <option value="SUV">SUV</option>
+                <option value="Camioneta 4x4">Camioneta 4x4</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Grid de Productos -->
+          <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Renderizado dinámico por JS -->
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Carrito & Generador de Proforma / Compra (4 cols) -->
+        <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 sticky top-24 space-y-4 shadow-md">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-orange-50 border border-orange-200 text-orange-600 flex items-center justify-center font-bold">
+                🛒
+              </span>
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Tu Cotización / Carrito</h2>
+                <p class="text-xs text-slate-500 font-medium" id="cart-count-label">0 llantas seleccionadas</p>
+              </div>
+            </div>
+            <button onclick="clearCart()" class="text-xs font-semibold text-slate-400 hover:text-rose-600 transition">Vaciar</button>
+          </div>
+
+          <!-- Lista de items en carrito -->
+          <div id="ecommerce-cart-items" class="space-y-3 max-h-72 overflow-y-auto pr-1">
+            <!-- Renderizado dinámico -->
+          </div>
+
+          <!-- Resumen de Totales -->
+          <div class="border-t border-slate-200 pt-3 space-y-1.5 text-sm">
+            <div class="flex justify-between text-slate-500">
+              <span>Subtotal (sin IGV):</span>
+              <span id="cart-subtotal" class="font-medium text-slate-700">S/ 0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-500">
+              <span>IGV (18%):</span>
+              <span id="cart-igv" class="font-medium text-slate-700">S/ 0.00</span>
+            </div>
+            <div class="flex justify-between text-lg font-black text-slate-900 pt-2 border-t border-slate-200">
+              <span>Total a Pagar:</span>
+              <span id="cart-total" class="text-orange-600">S/ 0.00</span>
+            </div>
+          </div>
+
+          <!-- Acciones del Cliente: Generar Proforma vs Comprar Online -->
+          <div class="space-y-2.5 pt-1">
+            <button onclick="generateClientProforma()"
+              class="w-full py-3 px-4 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 font-bold text-sm transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Generar Proforma (PROF-2026)</span>
+            </button>
+
+            <button onclick="initiateCustomerCheckout()"
+              class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white font-black text-sm shadow-md shadow-orange-600/20 transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Comprar Ahora y Emitir Boleta</span>
+            </button>
+            <p class="text-[11px] text-center text-slate-500">
+              * Al concretar la venta se solicitará iniciar sesión como cliente para emitir y enviar la boleta.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 2: MODO PUNTO DE VENTA (POS) VENDEDORES                         -->
+    <!-- ===================================================================== -->
+    <section id="view-pos" class="hidden space-y-6">
+
+      <!-- PANTALLA DE LOGIN DE VENDEDORES -->
+      <div id="pos-login-screen" class="max-w-md mx-auto my-8 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-lg space-y-6">
+        <div class="text-center space-y-2">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h2 class="text-2xl font-black text-slate-900">Acceso Vendedores POS</h2>
+          <p class="text-xs text-slate-500">Ingresa tus credenciales corporativas de Llantas PRO para facturar en mostrador o cobrar proformas web.</p>
+        </div>
+
+        <form onsubmit="handleVendorLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Correo Corporativo</label>
+            <input id="vendor-email" type="email" required value="vendedor1@llantaspro.pe"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña</label>
+            <input id="vendor-pass" type="password" required value="1234"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-1">
+            <p class="font-bold text-blue-700">Credenciales de prueba disponibles:</p>
+            <p>• Sede Principal Surquillo: <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-900 font-semibold">vendedor1@llantaspro.pe</code> / <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-900 font-semibold">1234</code></p>
+            <p>• Sede Norte Los Olivos: <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-900 font-semibold">vendedor2@llantaspro.pe</code> / <code class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-900 font-semibold">1234</code></p>
+          </div>
+
+          <button type="submit"
+            class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-black text-sm shadow-md shadow-blue-700/20 transition">
+            Ingresar al Terminal POS
+          </button>
+        </form>
+      </div>
+
+      <!-- PANEL OPERATIVO DEL VENDEDOR LOGUEADO -->
+      <div id="pos-dashboard" class="hidden space-y-6">
+        <!-- Barra Superior de Métricas del Turno -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <p class="text-xs text-slate-500 font-semibold">Vendedor Activo</p>
+            <p id="pos-vendor-name" class="text-base font-extrabold text-slate-900 mt-1">-</p>
+            <p id="pos-vendor-branch" class="text-xs text-blue-700 font-semibold mt-0.5">-</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <p class="text-xs text-slate-500 font-semibold">Ventas del Día (Boletas)</p>
+            <p id="pos-kpi-sales-total" class="text-2xl font-black text-emerald-600 mt-1">S/ 0.00</p>
+            <p id="pos-kpi-sales-count" class="text-xs text-slate-500 mt-0.5">0 comprobantes emitidos</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <p class="text-xs text-slate-500 font-semibold">Proformas Pendientes</p>
+            <p id="pos-kpi-proformas" class="text-2xl font-black text-orange-600 mt-1">0</p>
+            <p class="text-xs text-slate-500 mt-0.5">Listas para cobrar en caja</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <p class="text-xs text-slate-500 font-semibold">Estado Base de Datos</p>
+            <p class="text-base font-extrabold text-slate-900 mt-1 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Conectado (G4.VENTAS)</span>
+            </p>
+            <p class="text-xs text-slate-500 mt-0.5">Sincronización en tiempo real</p>
+          </div>
+        </div>
+
+        <!-- Tabs internos del POS -->
+        <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+          <button onclick="switchPosTab('proformas')" id="tab-pos-proformas"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white shadow-sm transition">
+            📋 Proformas de Clientes (Web / Mostrador)
+          </button>
+          <button onclick="switchPosTab('directa')" id="tab-pos-directa"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:text-slate-900 border border-slate-200 transition">
+            ⚡ Nueva Venta Directa en Mostrador
+          </button>
+          <button onclick="switchPosTab('historial')" id="tab-pos-historial"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:text-slate-900 border border-slate-200 transition">
+            🧾 Historial de Boletas Emitidas
+          </button>
+        </div>
+
+        <!-- SUB-VISTA POS 1: PROFORMAS PENDIENTES -->
+        <div id="pos-subview-proformas" class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">Proformas Generadas por Clientes</h3>
+              <p class="text-xs text-slate-500">Busca el código de proforma del cliente (ej. <strong class="text-slate-800">PROF-2026-001</strong>) para cargarla en caja y emitir su Boleta de Venta.</p>
+            </div>
+            <input id="pos-search-proforma" type="text" oninput="renderPosProformas()" placeholder="Buscar código PROF-2026-... o cliente..."
+              class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 w-full sm:w-80 shadow-sm focus:outline-none focus:border-blue-600" />
+          </div>
+
+          <div id="pos-proformas-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Renderizado dinámico -->
+          </div>
+        </div>
+
+        <!-- SUB-VISTA POS 2: VENTA DIRECTA EN MOSTRADOR -->
+        <div id="pos-subview-directa" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Selector de Productos Rápido -->
+          <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 class="text-base font-extrabold text-slate-900">Seleccionar Llantas del Inventario</h3>
+              <input id="pos-product-search" type="text" oninput="renderPosQuickProducts()" placeholder="Filtrar medida o marca..."
+                class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+            </div>
+            <div id="pos-quick-products" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+              <!-- Renderizado dinámico -->
+            </div>
+          </div>
+
+          <!-- Caja y Datos del Cliente -->
+          <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-200 pb-2">Facturación en Caja</h3>
+
+            <!-- Datos del Cliente -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">DNI o RUC Cliente *</label>
+                <input id="pos-client-doc" type="text" placeholder="Ej. 45891234"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre / Razón Social *</label>
+                <input id="pos-client-name" type="text" placeholder="Ej. Carlos Mendoza"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Correo Electrónico (Envío Boleta) *</label>
+                <input id="pos-client-email" type="email" placeholder="cliente@correo.com"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Método de Pago</label>
+                <select id="pos-payment-method"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600">
+                  <option value="Tarjeta Crédito / Débito">Tarjeta Crédito / Débito</option>
+                  <option value="Yape / Plin QR">Yape / Plin QR</option>
+                  <option value="Efectivo Soles">Efectivo Soles (S/)</option>
+                  <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Items en el carrito POS -->
+            <div class="border-t border-slate-200 pt-3">
+              <p class="text-xs font-bold text-slate-600 mb-2">Detalle de Venta:</p>
+              <div id="pos-cart-items" class="space-y-2 max-h-44 overflow-y-auto">
+                <!-- Renderizado dinámico -->
+              </div>
+            </div>
+
+            <!-- Total POS -->
+            <div class="border-t border-slate-200 pt-3 flex items-center justify-between">
+              <span class="text-sm font-bold text-slate-700">Total a Cobrar:</span>
+              <span id="pos-cart-total" class="text-xl font-black text-orange-600">S/ 0.00</span>
+            </div>
+
+            <button onclick="processPosDirectSale()"
+              class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white font-black text-sm shadow-md shadow-orange-600/20 transition">
+              Cobrar y Enviar Boleta Electrónica
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-VISTA POS 3: HISTORIAL DE BOLETAS -->
+        <div id="pos-subview-historial" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-extrabold text-slate-900">Registro de Ventas y Boletas Emitidas</h3>
+            <span class="text-xs text-slate-500">Sincronizado con tabla <code class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-bold border border-blue-200">G4.VENTAS</code></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <th class="py-3 px-3 rounded-tl-lg">N° Boleta</th>
+                  <th class="py-3 px-3">Fecha / Hora</th>
+                  <th class="py-3 px-3">Cliente</th>
+                  <th class="py-3 px-3">Canal / Vendedor</th>
+                  <th class="py-3 px-3">Método Pago</th>
+                  <th class="py-3 px-3 text-right">Total</th>
+                  <th class="py-3 px-3 text-center rounded-tr-lg">Comprobante</th>
+                </tr>
+              </thead>
+              <tbody id="pos-sales-history-body" class="divide-y divide-slate-200">
+                <!-- Renderizado dinámico -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: LOGIN / REGISTRO DE CLIENTE PARA COMPLETAR VENTA               -->
+  <!-- ======================================================================= -->
+  <div id="modal-client-auth" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">Acceso Cliente • Paso Final</span>
+          <h3 class="text-xl font-black text-slate-900 mt-0.5">Inicia Sesión o Regístrate</h3>
+          <p class="text-xs text-slate-500 mt-1">Identifícate para concretar tu compra y recibir automáticamente tu <strong class="text-slate-700">Boleta de Venta Electrónica</strong> en tu correo.</p>
+        </div>
+        <button onclick="closeModal('modal-client-auth')" class="text-slate-400 hover:text-slate-700 p-1 font-bold">✕</button>
+      </div>
+
+      <form onsubmit="handleCustomerAuthAndCheckout(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">DNI o RUC *</label>
+          <input id="auth-client-doc" type="text" required minlength="8" maxlength="11" placeholder="Ej. 72458912"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Completo o Razón Social *</label>
+          <input id="auth-client-name" type="text" required placeholder="Ej. Ana Lucía Torres"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico (Aquí llegará tu Boleta) *</label>
+          <input id="auth-client-email" type="email" required placeholder="ana.torres@gmail.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+        </div>
+        <div id="checkout-payment-wrapper">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Método de Pago</label>
+          <select id="auth-client-payment"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600">
+            <option value="Tarjeta Visa / Mastercard">Tarjeta Visa / Mastercard</option>
+            <option value="Yape / Plin">Yape / Plin</option>
+            <option value="Pago en Taller al Instalar">Pago en Taller al Instalar</option>
+          </select>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeModal('modal-client-auth')"
+            class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+            Cancelar
+          </button>
+          <button id="btn-submit-client-auth" type="submit"
+            class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white text-sm font-black shadow-md transition">
+            Confirmar y Enviar Boleta
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: VISTA PREVIA DE PROFORMA / BOLETA ELECTRÓNICA (IMPRIMIBLE)     -->
+  <!-- ======================================================================= -->
+  <div id="modal-document" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white text-slate-900 rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden my-auto">
+      <!-- Barra superior de acciones del documento (No se imprime) -->
+      <div class="no-print bg-slate-900 text-white px-6 py-3.5 flex items-center justify-between">
+        <span id="doc-modal-badge" class="text-xs font-bold uppercase tracking-wider text-orange-400">Documento Electrónico</span>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition">
+            🖨️ Imprimir / Descargar PDF
+          </button>
+          <button onclick="closeModal('modal-document')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">
+            ✕ Cerrar
+          </button>
+        </div>
+      </div>
+
+      <!-- Área Imprimible -->
+      <div id="printable-area" class="p-6 sm:p-8 space-y-6 bg-white">
+        <!-- Cabecera Empresa -->
+        <div class="flex flex-col sm:flex-row justify-between items-start gap-4 border-b-2 border-slate-200 pb-5">
+          <div>
+            <h2 class="text-2xl font-black tracking-tight text-slate-900">LLANTAS <span class="text-orange-600">PRO</span> S.A.C.</h2>
+            <p class="text-xs text-slate-600 mt-1">Av. Javier Prado Este 4520, Surquillo - Lima, Perú</p>
+            <p class="text-xs text-slate-600">Central: (01) 640-8890 • ventas@llantaspro.pe</p>
+          </div>
+          <div class="border-2 border-slate-900 rounded-xl px-4 py-3 text-center min-w-[220px] bg-slate-50">
+            <p class="text-xs font-bold text-slate-700">R.U.C. 20608945123</p>
+            <p id="doc-type-title" class="text-sm font-black text-orange-600 uppercase mt-0.5">BOLETA DE VENTA ELECTRÓNICA</p>
+            <p id="doc-number" class="text-base font-black text-slate-900 mt-0.5">B001-000145</p>
+          </div>
+        </div>
+
+        <!-- Datos del Cliente y Emisión -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+          <div class="space-y-1">
+            <p><span class="font-bold text-slate-700">Cliente:</span> <span id="doc-client-name">-</span></p>
+            <p><span class="font-bold text-slate-700">DNI / RUC:</span> <span id="doc-client-doc">-</span></p>
+            <p><span class="font-bold text-slate-700">Correo:</span> <span id="doc-client-email">-</span></p>
+          </div>
+          <div class="space-y-1 sm:text-right">
+            <p><span class="font-bold text-slate-700">Fecha Emisión:</span> <span id="doc-date">-</span></p>
+            <p><span class="font-bold text-slate-700">Moneda:</span> Soles (S/)</p>
+            <p><span class="font-bold text-slate-700">Condición / Pago:</span> <span id="doc-payment">-</span></p>
+          </div>
+        </div>
+
+        <!-- Tabla de Productos -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-900 text-white">
+                <th class="py-2.5 px-3 rounded-tl-lg">Cant.</th>
+                <th class="py-2.5 px-3">Descripción del Neumático</th>
+                <th class="py-2.5 px-3 text-right">P. Unit.</th>
+                <th class="py-2.5 px-3 text-right rounded-tr-lg">Importe</th>
+              </tr>
+            </thead>
+            <tbody id="doc-items-body" class="divide-y divide-slate-200">
+              <!-- Renderizado dinámico -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Totales y Mensaje de Envío -->
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 pt-2">
+          <div id="doc-status-banner" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs max-w-sm">
+            <!-- Mensaje dinámico según sea Proforma o Boleta -->
+          </div>
+          <div class="w-full sm:w-64 space-y-1.5 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div class="flex justify-between text-slate-600">
+              <span>Op. Gravada:</span>
+              <span id="doc-subtotal" class="font-semibold">S/ 0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-600">
+              <span>I.G.V. (18%):</span>
+              <span id="doc-igv" class="font-semibold">S/ 0.00</span>
+            </div>
+            <div class="flex justify-between text-base font-black text-slate-900 border-t border-slate-300 pt-1.5">
+              <span>TOTAL:</span>
+              <span id="doc-total" class="text-orange-600">S/ 0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón de acción rápida dentro del modal si es Proforma -->
+        <div id="doc-proforma-cta" class="no-print hidden border-t border-slate-200 pt-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p class="text-xs text-slate-600">¿Deseas concretar esta proforma ahora y recibir tu Boleta de Venta Electrónica?</p>
+          <button onclick="convertCurrentModalProformaToSale()"
+            class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white text-xs font-black shadow transition">
+            Convertir Proforma en Venta →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: HISTORIAL DE PROFORMAS Y BOLETAS DEL CLIENTE                   -->
+  <!-- ======================================================================= -->
+  <div id="modal-client-docs" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-lg font-black text-slate-900">Mis Proformas y Boletas Generadas</h3>
+        <button onclick="closeModal('modal-client-docs')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <div id="client-docs-list" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+        <!-- Renderizado dinámico -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LÓGICA DE APLICACIÓN (CATÁLOGO, PROFORMAS, AUTH, POS Y BOLETAS)         -->
+  <!-- ======================================================================= -->
+  <script>
+    // 1. CATÁLOGO INICIAL DE LLANTAS (Sincronizado con modelo G4.PRODUCTOS)
+    const TIRE_CATALOG = [
+      { id: 101, brand: "Michelin", model: "Primacy 4+", size: "205/55 R16", rim: "R16", category: "Auto", price: 460.00, stock: 24, badge: "Más Vendida" },
+      { id: 102, brand: "Bridgestone", model: "Turanza T005", size: "195/65 R15", rim: "R15", category: "Auto", price: 375.00, stock: 30, badge: "Confort" },
+      { id: 103, brand: "Goodyear", model: "Wrangler All-Terrain", size: "265/70 R17", rim: "R17", category: "Camioneta 4x4", price: 690.00, stock: 16, badge: "Todo Terreno" },
+      { id: 104, brand: "Pirelli", model: "Scorpion Verde", size: "225/65 R17", rim: "R17", category: "SUV", price: 580.00, stock: 18, badge: "SUV Premium" },
+      { id: 105, brand: "Continental", model: "PowerContact 2", size: "185/65 R14", rim: "R14", category: "Auto", price: 295.00, stock: 40, badge: "Ahorro Combustible" },
+      { id: 106, brand: "Goodyear", model: "EfficientGrip SUV", size: "265/60 R18", rim: "R18", category: "SUV", price: 740.00, stock: 12, badge: "Alto Desempeño" },
+      { id: 107, brand: "Bridgestone", model: "Dueler A/T Revo 3", size: "245/70 R16", rim: "R16", category: "Camioneta 4x4", price: 615.00, stock: 20, badge: "4x4 Extremo" },
+      { id: 108, brand: "Michelin", model: "Pilot Sport 5", size: "225/45 R17", rim: "R17", category: "Auto", price: 645.00, stock: 10, badge: "Deportiva" }
+    ];
+
+    // Vendedores autorizados (G4.VENDEDORES)
+    const VENDORS = [
+      { id: 1, email: "vendedor1@llantaspro.pe", pass: "1234", name: "Luis Ramírez", branch: "Sede Principal - Surquillo" },
+      { id: 2, email: "vendedor2@llantaspro.pe", pass: "1234", name: "Valeria Quispe", branch: "Sede Norte - Los Olivos" }
+    ];
+
+    // Estado Global en Memoria (Sincronización en vivo entre E-Commerce y POS)
+    let state = {
+      mode: "ecommerce", // 'ecommerce' | 'pos'
+      ecommerceCart: [
+        { ...TIRE_CATALOG[0], qty: 2 } // Precarga demostrativa de 2 llantas
+      ],
+      posCart: [],
+      loggedCustomer: null, // { doc, name, email }
+      loggedVendor: null,   // { id, email, name, branch }
+      activeProformaForCheckout: null,
+      onlyLoginMode: false,
+      proformas: [
+        {
+          code: "PROF-2026-001",
+          date: "13/12/2026 09:15",
+          clientName: "Jorge Luis Paredes",
+          clientDoc: "41892345",
+          clientEmail: "jparedes@empresa.pe",
+          status: "PENDIENTE",
+          items: [
+            { id: 103, brand: "Goodyear", model: "Wrangler All-Terrain", size: "265/70 R17", price: 690.00, qty: 4 }
+          ],
+          total: 2760.00
+        },
+        {
+          code: "PROF-2026-002",
+          date: "13/12/2026 09:40",
+          clientName: "María Fernanda Soto",
+          clientDoc: "70912344",
+          clientEmail: "mfsoto@gmail.com",
+          status: "PENDIENTE",
+          items: [
+            { id: 102, brand: "Bridgestone", model: "Turanza T005", size: "195/65 R15", price: 375.00, qty: 2 }
+          ],
+          total: 750.00
+        }
+      ],
+      salesHistory: [
+        {
+          boleta: "B001-000142",
+          date: "13/12/2026 08:50",
+          clientName: "Transportes Andinos S.A.C.",
+          clientDoc: "20554128901",
+          clientEmail: "logistica@transandinos.pe",
+          channel: "POS - Luis Ramírez",
+          payment: "Transferencia Bancaria",
+          items: [
+            { id: 107, brand: "Bridgestone", model: "Dueler A/T Revo 3", size: "245/70 R16", price: 615.00, qty: 4 }
+          ],
+          total: 2460.00
+        }
+      ]
+    };
+
+    // =========================================================================
+    // UTILIDADES GENERALES
+    // =========================================================================
+    function formatPEN(amount) {
+      return `S/ ${Number(amount).toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function showToast(title, message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colors = type === "error"
+        ? "bg-rose-50 border-rose-300 text-rose-900"
+        : type === "info"
+        ? "bg-blue-50 border-blue-300 text-blue-900"
+        : "bg-emerald-50 border-emerald-300 text-emerald-900";
+
+      toast.className = `pointer-events-auto border rounded-xl p-3.5 shadow-xl transition-all duration-300 ${colors}`;
+      toast.innerHTML = `
+        <p class="text-xs font-black">${title}</p>
+        <p class="text-xs opacity-90 mt-0.5">${message}</p>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3800);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function getCurrentTimestamp() {
+      const now = new Date();
+      return now.toLocaleDateString("es-PE") + " " + now.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    // =========================================================================
+    // CAMBIO DE MODO (E-COMMERCE VS POS VENDEDORES)
+    // =========================================================================
+    function switchMode(newMode) {
+      state.mode = newMode;
+      const viewEco = document.getElementById("view-ecommerce");
+      const viewPos = document.getElementById("view-pos");
+      const btnEco = document.getElementById("btn-mode-ecommerce");
+      const btnPos = document.getElementById("btn-mode-pos");
+
+      if (newMode === "ecommerce") {
+        viewEco.classList.remove("hidden");
+        viewPos.classList.add("hidden");
+        btnEco.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-slate-900 shadow-sm border border-slate-200/80";
+        btnPos.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900";
+      } else {
+        viewEco.classList.add("hidden");
+        viewPos.classList.remove("hidden");
+        btnPos.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-slate-900 shadow-sm border border-slate-200/80";
+        btnEco.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900";
+        updatePosViews();
+      }
+      updateSessionHeader();
+    }
+
+    function handleHeaderLoginClick() {
+      if (state.mode === "pos") {
+        if (!state.loggedVendor) {
+          document.getElementById("vendor-email").focus();
+          showToast("Acceso Vendedor", "Ingresa tus credenciales en el formulario POS.", "info");
+        }
+      } else {
+        state.onlyLoginMode = true;
+        openCustomerAuthModal(true);
+      }
+    }
+
+    function updateSessionHeader() {
+      const label = document.getElementById("session-label");
+      const dot = document.getElementById("session-dot");
+      const logoutBtn = document.getElementById("btn-logout");
+
+      if (state.mode === "pos") {
+        if (state.loggedVendor) {
+          label.textContent = `Vendedor: ${state.loggedVendor.name}`;
+          dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+          logoutBtn.classList.remove("hidden");
+        } else {
+          label.textContent = "Login Vendedor";
+          dot.className = "w-2 h-2 rounded-full bg-blue-600";
+          logoutBtn.classList.add("hidden");
+        }
+      } else {
+        if (state.loggedCustomer) {
+          label.textContent = `Cliente: ${state.loggedCustomer.name}`;
+          dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+          logoutBtn.classList.remove("hidden");
+        } else {
+          label.textContent = "Login Cliente";
+          dot.className = "w-2 h-2 rounded-full bg-orange-600";
+          logoutBtn.classList.add("hidden");
+        }
+      }
+    }
+
+    function logoutCurrentRole() {
+      if (state.mode === "pos") {
+        state.loggedVendor = null;
+        updatePosViews();
+        showToast("Sesión cerrada", "Has salido del terminal POS.", "info");
+      } else {
+        state.loggedCustomer = null;
+        showToast("Sesión cerrada", "Has cerrado tu sesión de cliente.", "info");
+      }
+      updateSessionHeader();
+    }
+
+    // =========================================================================
+    // MODO E-COMMERCE: CATÁLOGO Y CARRITO
+    // =========================================================================
+    function renderCatalog() {
+      const search = document.getElementById("filter-search").value.toLowerCase();
+      const brand = document.getElementById("filter-brand").value;
+      const rim = document.getElementById("filter-rim").value;
+      const category = document.getElementById("filter-category").value;
+
+      const filtered = TIRE_CATALOG.filter(item => {
+        const matchSearch = item.size.toLowerCase().includes(search) ||
+                            item.model.toLowerCase().includes(search) ||
+                            item.brand.toLowerCase().includes(search);
+        const matchBrand = !brand || item.brand === brand;
+        const matchRim = !rim || item.rim === rim;
+        const matchCat = !category || item.category === category;
+        return matchSearch && matchBrand && matchRim && matchCat;
+      });
+
+      const grid = document.getElementById("catalog-grid");
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white border border-slate-200 rounded-2xl p-8 text-center text-slate-500 shadow-sm">
+            No se encontraron llantas con los filtros seleccionados.
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(tire => `
+        <div class="bg-white border border-slate-200 hover:border-orange-400 hover:shadow-md rounded-2xl p-5 flex flex-col justify-between transition group">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-100 text-slate-800 border border-slate-200">${tire.brand}</span>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">${tire.badge}</span>
+            </div>
+
+            <!-- Ilustración Técnica SVG Neumático en contenedor claro -->
+            <div class="my-3 h-28 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center relative overflow-hidden">
+              <svg class="w-16 h-16 text-slate-700 group-hover:text-orange-600 group-hover:rotate-45 transition-all duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9.5" />
+                <circle cx="12" cy="12" r="5" />
+                <circle cx="12" cy="12" r="1.5" />
+                <path d="M12 2.5v4.5M12 17v4.5M2.5 12h4.5M17 12h4.5M5.3 5.3l3.2 3.2M15.5 15.5l3.2 3.2M18.7 5.3l-3.2 3.2M8.5 15.5l-3.2 3.2" />
+              </svg>
+              <span class="absolute top-2 left-2.5 text-[10px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
+                ${tire.category}
+              </span>
+              <span class="absolute bottom-2 right-2.5 text-[11px] font-black tracking-wider text-slate-800 bg-white px-2.5 py-0.5 rounded border border-slate-200 shadow-sm">
+                ${tire.size}
+              </span>
+            </div>
+
+            <h3 class="text-base font-extrabold text-slate-900">${tire.brand} ${tire.model}</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Aro ${tire.rim} • Stock disponible: <strong class="text-slate-800">${tire.stock} unid.</strong></p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] text-slate-400 font-medium block">Precio unitario</span>
+              <span class="text-lg font-black text-orange-600">${formatPEN(tire.price)}</span>
+            </div>
+            <button onclick="addToEcommerceCart(${tire.id})"
+              class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-orange-600 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+              <span>+ Agregar</span>
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addToEcommerceCart(productId) {
+      const product = TIRE_CATALOG.find(p => p.id === productId);
+      if (!product) return;
+
+      const existing = state.ecommerceCart.find(i => i.id === productId);
+      if (existing) {
+        if (existing.qty >= product.stock) {
+          showToast("Stock límite", `Solo hay ${product.stock} unidades disponibles.`, "error");
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        state.ecommerceCart.push({ ...product, qty: 1 });
+      }
+      renderEcommerceCart();
+      showToast("Agregado al carrito", `${product.brand} ${product.size} añadido.`);
+    }
+
+    function updateEcommerceQty(productId, delta) {
+      const idx = state.ecommerceCart.findIndex(i => i.id === productId);
+      if (idx === -1) return;
+      state.ecommerceCart[idx].qty += delta;
+      if (state.ecommerceCart[idx].qty <= 0) {
+        state.ecommerceCart.splice(idx, 1);
+      }
+      renderEcommerceCart();
+    }
+
+    function clearCart() {
+      state.ecommerceCart = [];
+      renderEcommerceCart();
+    }
+
+    function renderEcommerceCart() {
+      const container = document.getElementById("ecommerce-cart-items");
+      const countLabel = document.getElementById("cart-count-label");
+      const totalItems = state.ecommerceCart.reduce((acc, item) => acc + item.qty, 0);
+      countLabel.textContent = `${totalItems} llanta(s) seleccionada(s)`;
+
+      if (state.ecommerceCart.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 bg-slate-50 rounded-xl border border-dashed border-slate-200">Tu carrito está vacío. Agrega llantas del catálogo.</p>`;
+        document.getElementById("cart-subtotal").textContent = "S/ 0.00";
+        document.getElementById("cart-igv").textContent = "S/ 0.00";
+        document.getElementById("cart-total").textContent = "S/ 0.00";
+        return;
+      }
+
+      container.innerHTML = state.ecommerceCart.map(item => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-900 truncate">${item.brand} ${item.model}</p>
+            <p class="text-[11px] text-orange-600 font-bold">${item.size} • ${formatPEN(item.price)} c/u</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="updateEcommerceQty(${item.id}, -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold">-</button>
+            <span class="w-6 text-center text-xs font-extrabold text-slate-900">${item.qty}</span>
+            <button onclick="updateEcommerceQty(${item.id}, 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold">+</button>
+          </div>
+        </div>
+      `).join("");
+
+      const total = state.ecommerceCart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+      const subtotal = total / 1.18;
+      const igv = total - subtotal;
+
+      document.getElementById("cart-subtotal").textContent = formatPEN(subtotal);
+      document.getElementById("cart-igv").textContent = formatPEN(igv);
+      document.getElementById("cart-total").textContent = formatPEN(total);
+    }
+
+    // =========================================================================
+    // GENERACIÓN DE PROFORMA Y CONVERSIÓN A BOLETA DE VENTA (CLIENTE)
+    // =========================================================================
+    function generateClientProforma() {
+      if (state.ecommerceCart.length === 0) {
+        showToast("Carrito vacío", "Agrega al menos una llanta para generar tu proforma.", "error");
+        return;
+      }
+
+      const nextNum = String(state.proformas.length + 1).padStart(3, "0");
+      const code = `PROF-2026-${nextNum}`;
+      const total = state.ecommerceCart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+      const clientName = state.loggedCustomer ? state.loggedCustomer.name : "Cliente Cotización Web";
+      const clientDoc = state.loggedCustomer ? state.loggedCustomer.doc : "Por definir al facturar";
+      const clientEmail = state.loggedCustomer ? state.loggedCustomer.email : "No registrado";
+
+      const newProforma = {
+        code,
+        date: getCurrentTimestamp(),
+        clientName,
+        clientDoc,
+        clientEmail,
+        status: "PENDIENTE",
+        items: JSON.parse(JSON.stringify(state.ecommerceCart)),
+        total
+      };
+
+      state.proformas.unshift(newProforma);
+      state.activeProformaForCheckout = newProforma;
+      updatePendingProformasBadge();
+      showDocumentPreview("PROFORMA", newProforma);
+      showToast("Proforma Generada", `Código ${code} listo. Disponible también en el POS de vendedores.`);
+    }
+
+    function initiateCustomerCheckout() {
+      if (state.ecommerceCart.length === 0) {
+        showToast("Carrito vacío", "Selecciona las llantas que deseas comprar.", "error");
+        return;
+      }
+      state.activeProformaForCheckout = null;
+      state.onlyLoginMode = false;
+      openCustomerAuthModal(false);
+    }
+
+    function convertCurrentModalProformaToSale() {
+      closeModal("modal-document");
+      state.onlyLoginMode = false;
+      openCustomerAuthModal(false);
+    }
+
+    function openCustomerAuthModal(isLoginOnly = false) {
+      const paymentWrapper = document.getElementById("checkout-payment-wrapper");
+      const submitBtn = document.getElementById("btn-submit-client-auth");
+
+      if (isLoginOnly) {
+        paymentWrapper.classList.add("hidden");
+        submitBtn.textContent = "Iniciar Sesión";
+      } else {
+        paymentWrapper.classList.remove("hidden");
+        submitBtn.textContent = "Confirmar y Enviar Boleta";
+      }
+
+      if (state.loggedCustomer) {
+        document.getElementById("auth-client-doc").value = state.loggedCustomer.doc;
+        document.getElementById("auth-client-name").value = state.loggedCustomer.name;
+        document.getElementById("auth-client-email").value = state.loggedCustomer.email;
+      }
+      openModal("modal-client-auth");
+    }
+
+    function handleCustomerAuthAndCheckout(event) {
+      event.preventDefault();
+      const doc = document.getElementById("auth-client-doc").value.trim();
+      const name = document.getElementById("auth-client-name").value.trim();
+      const email = document.getElementById("auth-client-email").value.trim();
+      const payment = document.getElementById("auth-client-payment").value;
+
+      // Registrar / Loguear cliente
+      state.loggedCustomer = { doc, name, email };
+      updateSessionHeader();
+      closeModal("modal-client-auth");
+
+      // Si solo abrió el modal para iniciar sesión desde la barra superior
+      if (state.onlyLoginMode) {
+        state.onlyLoginMode = false;
+        showToast("¡Bienvenido!", `Sesión iniciada como ${name}`);
+        return;
+      }
+
+      // Determinar ítems (si viene de una proforma específica o del carrito directo)
+      const itemsToSell = state.activeProformaForCheckout
+        ? state.activeProformaForCheckout.items
+        : JSON.parse(JSON.stringify(state.ecommerceCart));
+
+      const total = itemsToSell.reduce((acc, item) => acc + (item.price * item.qty), 0);
+      const boletaNum = `B001-000${143 + state.salesHistory.length}`;
+
+      // Si había proforma activa, marcarla como FACTURADA
+      if (state.activeProformaForCheckout) {
+        state.activeProformaForCheckout.status = "FACTURADA";
+        state.activeProformaForCheckout.clientName = name;
+        state.activeProformaForCheckout.clientDoc = doc;
+        state.activeProformaForCheckout.clientEmail = email;
+        updatePendingProformasBadge();
+      }
+
+      // Descontar stock
+      itemsToSell.forEach(sold => {
+        const prod = TIRE_CATALOG.find(p => p.id === sold.id);
+        if (prod && prod.stock >= sold.qty) prod.stock -= sold.qty;
+      });
+
+      const saleRecord = {
+        boleta: boletaNum,
+        date: getCurrentTimestamp(),
+        clientName: name,
+        clientDoc: doc,
+        clientEmail: email,
+        channel: "E-Commerce Autoservicio",
+        payment,
+        items: itemsToSell,
+        total
+      };
+
+      state.salesHistory.unshift(saleRecord);
+      state.ecommerceCart = [];
+      state.activeProformaForCheckout = null;
+
+      renderCatalog();
+      renderEcommerceCart();
+      showDocumentPreview("BOLETA", saleRecord);
+      showToast("¡Venta Exitosa!", `Boleta ${boletaNum} enviada a ${email}`);
+    }
+
+    function showDocumentPreview(type, docObj) {
+      const isBoleta = type === "BOLETA";
+      document.getElementById("doc-modal-badge").textContent = isBoleta
+        ? "Comprobante Electrónico Emitido"
+        : "Cotización / Proforma Oficial";
+      document.getElementById("doc-type-title").textContent = isBoleta
+        ? "BOLETA DE VENTA ELECTRÓNICA"
+        : "PROFORMA DE COTIZACIÓN";
+      document.getElementById("doc-number").textContent = isBoleta ? docObj.boleta : docObj.code;
+
+      document.getElementById("doc-client-name").textContent = docObj.clientName;
+      document.getElementById("doc-client-doc").textContent = docObj.clientDoc;
+      document.getElementById("doc-client-email").textContent = docObj.clientEmail;
+      document.getElementById("doc-date").textContent = docObj.date;
+      document.getElementById("doc-payment").textContent = isBoleta ? docObj.payment : "Válida por 7 días";
+
+      const tbody = document.getElementById("doc-items-body");
+      tbody.innerHTML = docObj.items.map(item => `
+        <tr>
+          <td class="py-2.5 px-3 font-bold">${item.qty}</td>
+          <td class="py-2.5 px-3">Llanta ${item.brand} ${item.model} - Medida ${item.size}</td>
+          <td class="py-2.5 px-3 text-right">${formatPEN(item.price)}</td>
+          <td class="py-2.5 px-3 text-right font-bold">${formatPEN(item.price * item.qty)}</td>
+        </tr>
+      `).join("");
+
+      const subtotal = docObj.total / 1.18;
+      const igv = docObj.total - subtotal;
+      document.getElementById("doc-subtotal").textContent = formatPEN(subtotal);
+      document.getElementById("doc-igv").textContent = formatPEN(igv);
+      document.getElementById("doc-total").textContent = formatPEN(docObj.total);
+
+      const statusBanner = document.getElementById("doc-status-banner");
+      const proformaCta = document.getElementById("doc-proforma-cta");
+
+      if (isBoleta) {
+        statusBanner.className = "p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs max-w-sm";
+        statusBanner.innerHTML = `<strong>✓ Boleta Electrónica Enviada:</strong> Se remitió una copia PDF y XML al correo <strong>${docObj.clientEmail}</strong>.`;
+        proformaCta.classList.add("hidden");
+      } else {
+        statusBanner.className = "p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs max-w-sm";
+        statusBanner.innerHTML = `<strong>ℹ️ Proforma ${docObj.code}:</strong> Presenta este código en tienda o haz clic en "Convertir Proforma en Venta".`;
+        if (state.mode === "ecommerce" && docObj.status === "PENDIENTE") {
+          proformaCta.classList.remove("hidden");
+        } else {
+          proformaCta.classList.add("hidden");
+        }
+      }
+
+      openModal("modal-document");
+    }
+
+    function openProformasHistoryModal() {
+      const list = document.getElementById("client-docs-list");
+      const allDocs = [
+        ...state.salesHistory.map(s => ({ type: "BOLETA", code: s.boleta, date: s.date, total: s.total, raw: s })),
+        ...state.proformas.map(p => ({ type: "PROFORMA", code: p.code, date: p.date, total: p.total, status: p.status, raw: p }))
+      ];
+
+      list.innerHTML = allDocs.map(d => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-black ${d.type === 'BOLETA' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-blue-100 text-blue-800 border border-blue-200'}">
+                ${d.type}
+              </span>
+              <span class="text-sm font-extrabold text-slate-900">${d.code}</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">${d.date} • Total: <strong class="text-slate-900">${formatPEN(d.total)}</strong></p>
+          </div>
+          <button onclick='closeModal("modal-client-docs"); showDocumentPreview("${d.type}", ${JSON.stringify(d.raw)})'
+            class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-800 shadow-sm">
+            Ver Documento
+          </button>
+        </div>
+      `).join("");
+
+      openModal("modal-client-docs");
+    }
+
+    // =========================================================================
+    // MODO POS VENDEDORES: LOGIN, PROFORMAS, VENTA DIRECTA E HISTORIAL
+    // =========================================================================
+    function handleVendorLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById("vendor-email").value.trim().toLowerCase();
+      const pass = document.getElementById("vendor-pass").value.trim();
+
+      const vendor = VENDORS.find(v => v.email === email && v.pass === pass);
+      if (!vendor) {
+        showToast("Acceso denegado", "Correo o contraseña incorrectos.", "error");
+        return;
+      }
+
+      state.loggedVendor = vendor;
+      updateSessionHeader();
+      updatePosViews();
+      showToast("Bienvenido al POS", `Sesión iniciada como ${vendor.name}`);
+    }
+
+    function updatePosViews() {
+      const loginScreen = document.getElementById("pos-login-screen");
+      const dashboard = document.getElementById("pos-dashboard");
+
+      if (!state.loggedVendor) {
+        loginScreen.classList.remove("hidden");
+        dashboard.classList.add("hidden");
+        return;
+      }
+
+      loginScreen.classList.add("hidden");
+      dashboard.classList.remove("hidden");
+
+      document.getElementById("pos-vendor-name").textContent = state.loggedVendor.name;
+      document.getElementById("pos-vendor-branch").textContent = state.loggedVendor.branch;
+
+      updatePosKPIs();
+      renderPosProformas();
+      renderPosQuickProducts();
+      renderPosCart();
+      renderPosSalesHistory();
+    }
+
+    function updatePendingProformasBadge() {
+      const pendingCount = state.proformas.filter(p => p.status === "PENDIENTE").length;
+      document.getElementById("badge-proformas-pos").textContent = pendingCount;
+    }
+
+    function updatePosKPIs() {
+      const totalSales = state.salesHistory.reduce((acc, s) => acc + s.total, 0);
+      const pendingProformas = state.proformas.filter(p => p.status === "PENDIENTE").length;
+
+      document.getElementById("pos-kpi-sales-total").textContent = formatPEN(totalSales);
+      document.getElementById("pos-kpi-sales-count").textContent = `${state.salesHistory.length} comprobante(s) emitido(s)`;
+      document.getElementById("pos-kpi-proformas").textContent = pendingProformas;
+    }
+
+    function switchPosTab(tabName) {
+      ["proformas", "directa", "historial"].forEach(t => {
+        const subview = document.getElementById(`pos-subview-${t}`);
+        const btn = document.getElementById(`tab-pos-${t}`);
+        if (t === tabName) {
+          subview.classList.remove("hidden");
+          btn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white shadow-sm transition";
+        } else {
+          subview.classList.add("hidden");
+          btn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:text-slate-900 border border-slate-200 transition";
+        }
+      });
+    }
+
+    function renderPosProformas() {
+      const query = document.getElementById("pos-search-proforma").value.toLowerCase();
+      const list = document.getElementById("pos-proformas-list");
+
+      const filtered = state.proformas.filter(p =>
+        p.code.toLowerCase().includes(query) || p.clientName.toLowerCase().includes(query)
+      );
+
+      list.innerHTML = filtered.map(prf => `
+        <div class="bg-white border ${prf.status === 'PENDIENTE' ? 'border-orange-300 shadow-sm' : 'border-slate-200 opacity-75'} rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-base font-black text-slate-900">${prf.code}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${prf.status === 'PENDIENTE' ? 'bg-orange-50 text-orange-700 border border-orange-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+                ${prf.status}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Cliente: <strong class="text-slate-800">${prf.clientName}</strong> (${prf.clientDoc})</p>
+            <p class="text-xs text-slate-500">Correo: ${prf.clientEmail} • ${prf.date}</p>
+            <div class="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-700">
+              ${prf.items.map(i => `<p>• <strong>${i.qty}x</strong> ${i.brand} ${i.model} (${i.size})</p>`).join("")}
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between border-t border-slate-100 pt-3">
+            <span class="text-lg font-black text-orange-600">${formatPEN(prf.total)}</span>
+            ${prf.status === "PENDIENTE" ? `
+              <button onclick="loadProformaIntoPosCart('${prf.code}')"
+                class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-bold text-xs shadow-sm transition">
+                Cargar a Caja y Facturar →
+              </button>
+            ` : `
+              <span class="text-xs text-emerald-700 font-bold">✓ Ya convertida en venta</span>
+            `}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function loadProformaIntoPosCart(proformaCode) {
+      const prf = state.proformas.find(p => p.code === proformaCode);
+      if (!prf) return;
+
+      state.posCart = JSON.parse(JSON.stringify(prf.items));
+      document.getElementById("pos-client-doc").value = prf.clientDoc !== "Por definir al facturar" ? prf.clientDoc : "";
+      document.getElementById("pos-client-name").value = prf.clientName !== "Cliente Cotización Web" ? prf.clientName : "";
+      document.getElementById("pos-client-email").value = prf.clientEmail !== "No registrado" ? prf.clientEmail : "";
+      state.activeProformaForCheckout = prf;
+
+      switchPosTab("directa");
+      renderPosCart();
+      showToast("Proforma cargada", `${proformaCode} lista en caja para emitir boleta.`, "info");
+    }
+
+    function renderPosQuickProducts() {
+      const query = document.getElementById("pos-product-search").value.toLowerCase();
+      const container = document.getElementById("pos-quick-products");
+
+      const items = TIRE_CATALOG.filter(p =>
+        p.size.toLowerCase().includes(query) || p.brand.toLowerCase().includes(query) || p.model.toLowerCase().includes(query)
+      );
+
+      container.innerHTML = items.map(p => `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-extrabold text-slate-900">${p.brand} ${p.model} <span class="text-orange-600">(${p.size})</span></p>
+            <p class="text-[11px] text-slate-500">Stock: <strong class="text-slate-700">${p.stock} unid.</strong> • Precio: <strong class="text-slate-900">${formatPEN(p.price)}</strong></p>
+          </div>
+          <button onclick="addToPosCart(${p.id})"
+            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-orange-600 text-white text-xs font-bold transition">
+            + Añadir
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function addToPosCart(productId) {
+      const prod = TIRE_CATALOG.find(p => p.id === productId);
+      if (!prod) return;
+      const existing = state.posCart.find(i => i.id === productId);
+      if (existing) {
+        if (existing.qty >= prod.stock) {
+          showToast("Stock límite", `Solo hay ${prod.stock} unidades disponibles.`, "error");
+          return;
+        }
+        existing.qty += 1;
+      } else {
+        state.posCart.push({ ...prod, qty: 1 });
+      }
+      renderPosCart();
+    }
+
+    function renderPosCart() {
+      const container = document.getElementById("pos-cart-items");
+      if (state.posCart.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">Sin productos seleccionados en caja.</p>`;
+        document.getElementById("pos-cart-total").textContent = "S/ 0.00";
+        return;
+      }
+
+      container.innerHTML = state.posCart.map((item, index) => `
+        <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex items-center justify-between text-xs">
+          <div>
+            <span class="font-bold text-slate-900">${item.qty}x ${item.brand} ${item.size}</span>
+            <span class="text-slate-500 block font-medium">${formatPEN(item.price * item.qty)}</span>
+          </div>
+          <button onclick="state.posCart.splice(${index}, 1); renderPosCart()" class="text-rose-600 hover:text-rose-800 font-bold">✕</button>
+        </div>
+      `).join("");
+
+      const total = state.posCart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+      document.getElementById("pos-cart-total").textContent = formatPEN(total);
+    }
+
+    function processPosDirectSale() {
+      if (state.posCart.length === 0) {
+        showToast("Caja vacía", "Agrega productos antes de emitir la boleta.", "error");
+        return;
+      }
+      const doc = document.getElementById("pos-client-doc").value.trim();
+      const name = document.getElementById("pos-client-name").value.trim();
+      const email = document.getElementById("pos-client-email").value.trim();
+      const payment = document.getElementById("pos-payment-method").value;
+
+      if (!doc || !name || !email) {
+        showToast("Faltan datos del cliente", "Completa DNI/RUC, Nombre y Correo para enviar la boleta.", "error");
+        return;
+      }
+
+      const total = state.posCart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+      const boletaNum = `B001-000${143 + state.salesHistory.length}`;
+
+      if (state.activeProformaForCheckout) {
+        state.activeProformaForCheckout.status = "FACTURADA";
+        state.activeProformaForCheckout = null;
+        updatePendingProformasBadge();
+      }
+
+      state.posCart.forEach(sold => {
+        const prod = TIRE_CATALOG.find(p => p.id === sold.id);
+        if (prod && prod.stock >= sold.qty) prod.stock -= sold.qty;
+      });
+
+      const saleRecord = {
+        boleta: boletaNum,
+        date: getCurrentTimestamp(),
+        clientName: name,
+        clientDoc: doc,
+        clientEmail: email,
+        channel: `POS - ${state.loggedVendor.name}`,
+        payment,
+        items: JSON.parse(JSON.stringify(state.posCart)),
+        total
+      };
+
+      state.salesHistory.unshift(saleRecord);
+      state.posCart = [];
+      document.getElementById("pos-client-doc").value = "";
+      document.getElementById("pos-client-name").value = "";
+      document.getElementById("pos-client-email").value = "";
+
+      updatePosKPIs();
+      renderPosCart();
+      renderPosQuickProducts();
+      renderPosProformas();
+      renderPosSalesHistory();
+      renderCatalog();
+
+      showDocumentPreview("BOLETA", saleRecord);
+      showToast("Boleta Emitida y Enviada", `${boletaNum} enviada al correo ${email}`);
+    }
+
+    function renderPosSalesHistory() {
+      const tbody = document.getElementById("pos-sales-history-body");
+      tbody.innerHTML = state.salesHistory.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-extrabold text-orange-600">${s.boleta}</td>
+          <td class="py-3 px-3 text-slate-600">${s.date}</td>
+          <td class="py-3 px-3">
+            <p class="font-bold text-slate-900">${s.clientName}</p>
+            <p class="text-[11px] text-slate-500">${s.clientDoc} • ${s.clientEmail}</p>
+          </td>
+          <td class="py-3 px-3 text-slate-700 font-medium">${s.channel}</td>
+          <td class="py-3 px-3 text-slate-600">${s.payment}</td>
+          <td class="py-3 px-3 text-right font-black text-emerald-600">${formatPEN(s.total)}</td>
+          <td class="py-3 px-3 text-center">
+            <button onclick='showDocumentPreview("BOLETA", ${JSON.stringify(s)})'
+              class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-bold text-slate-800">
+              Ver Boleta
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // Inicializar aplicación al cargar
+    window.addEventListener("DOMContentLoaded", () => {
+      renderCatalog();
+      renderEcommerceCart();
+      updatePendingProformasBadge();
+      updateSessionHeader();
+    });
+  </script>
+</body>
+</html>
