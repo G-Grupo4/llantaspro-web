@@ -250,7 +250,7 @@
               <span>Comprar Ahora y Emitir Boleta</span>
             </button>
             <p class="text-[11px] text-center text-slate-500">
-              * Al concretar la venta se solicitará iniciar sesión como cliente para emitir y enviar la boleta.
+              Al concretar la venta se solicitará iniciar sesión como cliente para emitir y enviar la boleta.
             </p>
           </div>
         </div>
@@ -489,6 +489,11 @@
           <input id="auth-client-email" type="email" required placeholder="ana.torres@gmail.com"
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
         </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Contraseña (mín. 6 caracteres) *</label>
+          <input id="auth-client-password" type="password" required minlength="6" placeholder="Crea una contraseña"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+        </div>
         <div id="checkout-payment-wrapper">
           <label class="block text-xs font-bold text-slate-700 mb-1">Método de Pago</label>
           <select id="auth-client-payment"
@@ -510,6 +515,7 @@
           </button>
         </div>
       </form>
+      <div id="email-status-box" class="hidden p-3 rounded-xl text-xs font-bold border"></div>
     </div>
   </div>
 
@@ -630,6 +636,140 @@
   <!-- LÓGICA DE APLICACIÓN (CATÁLOGO, PROFORMAS, AUTH, POS Y BOLETAS)         -->
   <!-- ======================================================================= -->
   <script>
+    async function monitorearEstadoCorreo(idUsuario) {
+      const box = document.getElementById("email-status-box");
+      box.classList.remove("hidden");
+      box.className = "p-3 rounded-xl text-xs font-bold border bg-blue-50 border-blue-200 text-blue-800";
+      box.textContent = "⏳ Enviando correo de verificación...";
+
+      for (let i = 0; i < 6; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        try {
+          const res = await fetch(`/api/estado-correo/${idUsuario}`);
+          const data = await res.json();
+          if (!data.ok) continue;
+
+          if (data.estado_correo === "ENVIADO") {
+            box.className = "p-3 rounded-xl text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800";
+            box.textContent = "✅ Correo de verificación enviado. Revisa tu bandeja de entrada o Spam.";
+            showToast("Correo Enviado", "Revisa tu bandeja de entrada o Spam.");
+            return;
+          }
+          if (data.estado_correo === "ERROR") {
+            box.className = "p-3 rounded-xl text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800";
+            box.textContent = "❌ Error al enviar: " + (data.ultimo_error || "Revisa SMTP en Azure.");
+            showToast("Error de Correo", "No se pudo enviar el correo.", "error");
+            return;
+          }
+        } catch (e) {
+          console.error("Error consultando estado:", e);
+        }
+      }
+    }
+
+    async function handleCustomerAuthAndCheckout(event) {
+      event.preventDefault();
+      const doc = document.getElementById("auth-client-doc").value.trim();
+      const name = document.getElementById("auth-client-name").value.trim();
+      const email = document.getElementById("auth-client-email").value.trim();
+      const password = document.getElementById("auth-client-password").value;
+      const payment = document.getElementById("auth-client-payment").value;
+
+      // 1. Registrar usuario en Azure SQL y disparar correo SMTP
+      try {
+        const regRes = await fetch("/api/registro", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nombre: name, correo: email, password })
+        });
+        const regData = await regRes.json();
+
+        if (regRes.ok && regData.id_usuario) {
+          monitorearEstadoCorreo(regData.id_usuario);
+        } else if (regRes.status !== 409) {
+          showToast("Error en registro", regData.error || "No se pudo registrar.", "error");
+          return;
+        }
+      } catch (err) {
+        showToast("Error de conexión", "No se pudo contactar con el servidor.", "error");
+        return;
+      }
+
+      state.loggedCustomer = { doc, name, email };
+      updateSessionHeader();
+
+      if (state.onlyLoginMode) {
+        state.onlyLoginMode = false;
+        showToast("¡Bienvenido!", `Sesión iniciada como ${name}`);
+        return;
+      }
+
+      // 2. Determinar ítems y enviar venta real a /api/procesar-venta
+      const itemsToSell = state.activeProformaForCheckout
+        ? state.activeProformaForCheckout.items
+        : JSON.parse(JSON.stringify(state.ecommerceCart));
+
+      const total = itemsToSell.reduce((acc, item) => acc + (item.price * item.qty), 0);
+      let boletaNum = `B001-000${143 + state.salesHistory.length}`;
+
+      try {
+        const ventaRes = await fetch("/api/procesar-venta", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            cliente_id: 1,
+            correo: email,
+            items: itemsToSell.map(i => ({
+              producto_id: i.id,
+              cantidad: i.qty,
+              precio: i.price
+            }))
+          })
+        });
+        const ventaData = await ventaRes.json();
+        if (ventaRes.ok && ventaData.boleta) {
+          boletaNum = ventaData.boleta;
+        }
+      } catch (err) {
+        console.error("Error procesando venta en backend:", err);
+      }
+
+      if (state.activeProformaForCheckout) {
+        state.activeProformaForCheckout.status = "FACTURADA";
+        state.activeProformaForCheckout.clientName = name;
+        state.activeProformaForCheckout.clientDoc = doc;
+        state.activeProformaForCheckout.clientEmail = email;
+        updatePendingProformasBadge();
+      }
+
+      itemsToSell.forEach(sold => {
+        const prod = TIRE_CATALOG.find(p => p.id === sold.id);
+        if (prod && prod.stock >= sold.qty) prod.stock -= sold.qty;
+      });
+
+      const saleRecord = {
+        boleta: boletaNum,
+        date: getCurrentTimestamp(),
+        clientName: name,
+        clientDoc: doc,
+        clientEmail: email,
+        channel: "E-Commerce Autoservicio",
+        payment,
+        items: itemsToSell,
+        total
+      };
+
+      state.salesHistory.unshift(saleRecord);
+      state.ecommerceCart = [];
+      state.activeProformaForCheckout = null;
+
+      closeModal("modal-client-auth");
+      renderCatalog();
+      renderEcommerceCart();
+      showDocumentPreview("BOLETA", saleRecord);
+      showToast("¡Venta Exitosa!", `Boleta ${boletaNum} enviada a ${email}`);
+    }
+
     // 1. CATÁLOGO INICIAL DE LLANTAS (Sincronizado con modelo G4.PRODUCTOS)
     const TIRE_CATALOG = [
       { id: 101, brand: "Michelin", model: "Primacy 4+", size: "205/55 R16", rim: "R16", category: "Auto", price: 460.00, stock: 24, badge: "Más Vendida" },
@@ -1028,70 +1168,6 @@
         document.getElementById("auth-client-email").value = state.loggedCustomer.email;
       }
       openModal("modal-client-auth");
-    }
-
-    function handleCustomerAuthAndCheckout(event) {
-      event.preventDefault();
-      const doc = document.getElementById("auth-client-doc").value.trim();
-      const name = document.getElementById("auth-client-name").value.trim();
-      const email = document.getElementById("auth-client-email").value.trim();
-      const payment = document.getElementById("auth-client-payment").value;
-
-      // Registrar / Loguear cliente
-      state.loggedCustomer = { doc, name, email };
-      updateSessionHeader();
-      closeModal("modal-client-auth");
-
-      // Si solo abrió el modal para iniciar sesión desde la barra superior
-      if (state.onlyLoginMode) {
-        state.onlyLoginMode = false;
-        showToast("¡Bienvenido!", `Sesión iniciada como ${name}`);
-        return;
-      }
-
-      // Determinar ítems (si viene de una proforma específica o del carrito directo)
-      const itemsToSell = state.activeProformaForCheckout
-        ? state.activeProformaForCheckout.items
-        : JSON.parse(JSON.stringify(state.ecommerceCart));
-
-      const total = itemsToSell.reduce((acc, item) => acc + (item.price * item.qty), 0);
-      const boletaNum = `B001-000${143 + state.salesHistory.length}`;
-
-      // Si había proforma activa, marcarla como FACTURADA
-      if (state.activeProformaForCheckout) {
-        state.activeProformaForCheckout.status = "FACTURADA";
-        state.activeProformaForCheckout.clientName = name;
-        state.activeProformaForCheckout.clientDoc = doc;
-        state.activeProformaForCheckout.clientEmail = email;
-        updatePendingProformasBadge();
-      }
-
-      // Descontar stock
-      itemsToSell.forEach(sold => {
-        const prod = TIRE_CATALOG.find(p => p.id === sold.id);
-        if (prod && prod.stock >= sold.qty) prod.stock -= sold.qty;
-      });
-
-      const saleRecord = {
-        boleta: boletaNum,
-        date: getCurrentTimestamp(),
-        clientName: name,
-        clientDoc: doc,
-        clientEmail: email,
-        channel: "E-Commerce Autoservicio",
-        payment,
-        items: itemsToSell,
-        total
-      };
-
-      state.salesHistory.unshift(saleRecord);
-      state.ecommerceCart = [];
-      state.activeProformaForCheckout = null;
-
-      renderCatalog();
-      renderEcommerceCart();
-      showDocumentPreview("BOLETA", saleRecord);
-      showToast("¡Venta Exitosa!", `Boleta ${boletaNum} enviada a ${email}`);
     }
 
     function showDocumentPreview(type, docObj) {
