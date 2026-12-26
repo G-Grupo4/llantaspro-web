@@ -6,12 +6,13 @@ import time
 import pyodbc
 from datetime import datetime, timedelta
 from email.message import EmailMessage
-from flask import Flask, request, jsonify, render_template, redirect
+from flask import Flask, request, jsonify, render_template, redirect, session
 from flask_cors import CORS
 from werkzeug.security import generate_password_hash
 
 app = Flask(__name__)
-CORS(app)
+app.secret_key = os.environ.get('FLASK_SECRET_KEY', secrets.token_hex(32))
+CORS(app, supports_credentials=True)
 
 # ==========================================
 # CREDENCIALES DESDE VARIABLES DE ENTORNO (AZURE)
@@ -23,7 +24,7 @@ PASSWORD = os.environ.get('DB_PASSWORD', 'TU_PASSWORD')
 DRIVER = '{ODBC Driver 18 for SQL Server}'
 
 # Variables SMTP para envío inmediato de correos
-SMTP_HOST = os.environ.get('SMTP_HOST', 'smtp.gmail.com')
+SMTP_HOST = os.environ.get('SMTP_HOST', 'smtp.office365.com')
 SMTP_PORT = int(os.environ.get('SMTP_PORT', '587'))
 SMTP_USER = os.environ.get('SMTP_USER', '')
 SMTP_PASSWORD = os.environ.get('SMTP_PASSWORD', '')
@@ -31,6 +32,7 @@ APP_BASE_URL = os.environ.get(
     'APP_BASE_URL',
     'https://llantaspro-grupo4-arhvfphxemgafkct.westus3-01.azurewebsites.net'
 ).rstrip('/')
+
 
 def get_db_connection():
     conn_str = (
@@ -42,6 +44,7 @@ def get_db_connection():
         'Encrypt=yes;TrustServerCertificate=no;Connection Timeout=30;'
     )
     return pyodbc.connect(conn_str)
+
 
 # ==========================================
 # UTILIDADES DE CORREO (ENVÍO INMEDIATO + REINTENTOS)
@@ -61,6 +64,14 @@ def enviar_correo_smtp(destinatario, asunto, cuerpo):
         server.login(SMTP_USER, SMTP_PASSWORD)
         server.send_message(msg)
 
+
+def enviar_correo_seguro(destinatario, asunto, cuerpo):
+    try:
+        enviar_correo_smtp(destinatario, asunto, cuerpo)
+    except Exception as e:
+        print(f"[ERROR SMTP] No se pudo enviar a {destinatario}: {e}")
+
+
 def enviar_verificacion_con_reintentos(id_usuario, destinatario, nombre, token, max_reintentos=3):
     link = f"{APP_BASE_URL}/api/verificar?token={token}"
     asunto = "Verifica tu cuenta en Llantas PRO"
@@ -75,7 +86,6 @@ def enviar_verificacion_con_reintentos(id_usuario, destinatario, nombre, token, 
     for intento in range(1, max_reintentos + 1):
         conn = None
         try:
-            # Evitar duplicados: comprobar estado actual en Azure SQL
             conn = get_db_connection()
             cur = conn.cursor()
             cur.execute(
@@ -86,10 +96,8 @@ def enviar_verificacion_con_reintentos(id_usuario, destinatario, nombre, token, 
             if not row or row[0] == 'ENVIADO' or row[1] == 1:
                 return
 
-            # Enviar correo real
             enviar_correo_smtp(destinatario, asunto, cuerpo)
 
-            # Actualizar a ENVIADO
             cur.execute("""
                 UPDATE G4.USUARIOS
                 SET EstadoCorreo = 'ENVIADO',
@@ -118,12 +126,89 @@ def enviar_verificacion_con_reintentos(id_usuario, destinatario, nombre, token, 
             if conn:
                 conn.close()
 
+
 # ==========================================
 # RUTA PRINCIPAL (CARGA llantas_pro.html)
 # ==========================================
 @app.route('/')
 def index():
     return render_template('llantas_pro.html')
+
+
+# ==========================================
+# AUTENTICACIÓN CON MICROSOFT (AZURE EASY AUTH)
+# ==========================================
+@app.route('/verificar-acceso', methods=['GET'])
+def verificar_acceso():
+    correo_ms = (request.headers.get('X-MS-CLIENT-PRINCIPAL-NAME') or '').strip().lower()
+    if not correo_ms:
+        return redirect('/')
+
+    nombre_ms = correo_ms.split('@')[0].replace('.', ' ').title()
+    conn = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT IdUsuario, Nombre, Verificado FROM G4.USUARIOS WHERE Correo = ?",
+            (correo_ms,)
+        )
+        row = cursor.fetchone()
+
+        if row:
+            id_usuario, nombre_db, verificado = row[0], row[1], row[2]
+            if not verificado:
+                cursor.execute("""
+                    UPDATE G4.USUARIOS
+                    SET Verificado = 1, TokenVerificacion = NULL, TokenExpira = NULL
+                    WHERE IdUsuario = ?
+                """, (id_usuario,))
+                conn.commit()
+            nombre_final = nombre_db or nombre_ms
+        else:
+            # Usuario nuevo autenticado por Microsoft: registrar ya verificado
+            pwd_aleatorio = generate_password_hash(secrets.token_urlsafe(24))
+            cursor.execute("""
+                INSERT INTO G4.USUARIOS (Nombre, Correo, PasswordHash, Verificado, EstadoCorreo)
+                OUTPUT INSERTED.IdUsuario
+                VALUES (?, ?, ?, 1, 'ENVIADO')
+            """, (nombre_ms, correo_ms, pwd_aleatorio))
+            id_usuario = cursor.fetchone()[0]
+            conn.commit()
+            nombre_final = nombre_ms
+
+        session['id_usuario'] = id_usuario
+        session['nombre'] = nombre_final
+        session['correo'] = correo_ms
+        session['auth_provider'] = 'microsoft'
+    except Exception as e:
+        if conn:
+            conn.rollback()
+        print(f"[ERROR EASY AUTH] {e}")
+        return redirect('/?error_auth=1')
+    finally:
+        if conn:
+            conn.close()
+
+    return redirect('/?login=ok')
+
+
+@app.route('/api/sesion-actual', methods=['GET'])
+def sesion_actual():
+    return jsonify({
+        'autenticado': 'id_usuario' in session,
+        'id_usuario': session.get('id_usuario'),
+        'nombre': session.get('nombre'),
+        'correo': session.get('correo'),
+        'auth_provider': session.get('auth_provider')
+    })
+
+
+@app.route('/cerrar-sesion', methods=['GET'])
+def cerrar_sesion():
+    session.clear()
+    return redirect('/.auth/logout?post_logout_redirect_uri=/')
+
 
 # ==========================================
 # API: REGISTRO, ESTADO Y VERIFICACIÓN DE USUARIOS
@@ -147,7 +232,6 @@ def registrar_usuario():
         conn = get_db_connection()
         cursor = conn.cursor()
 
-        # Validar duplicado
         cursor.execute("SELECT IdUsuario FROM G4.USUARIOS WHERE Correo = ?", (correo,))
         if cursor.fetchone():
             return jsonify({'ok': False, 'error': 'Este correo ya está registrado.'}), 409
@@ -168,7 +252,6 @@ def registrar_usuario():
         if conn:
             conn.close()
 
-    # Disparar correo inmediato en segundo plano
     threading.Thread(
         target=enviar_verificacion_con_reintentos,
         args=(id_usuario, correo, nombre, token),
@@ -181,6 +264,7 @@ def registrar_usuario():
         'estado_correo': 'PENDIENTE',
         'mensaje': 'Cuenta creada. Enviando correo de verificación...'
     }), 201
+
 
 @app.route('/api/estado-correo/<int:id_usuario>', methods=['GET'])
 def estado_correo(id_usuario):
@@ -206,6 +290,7 @@ def estado_correo(id_usuario):
         if conn:
             conn.close()
 
+
 @app.route('/api/verificar', methods=['GET'])
 def verificar_cuenta():
     token = request.args.get('token', '').strip()
@@ -230,17 +315,18 @@ def verificar_cuenta():
 
     return redirect('/?verificado=ok')
 
+
 # ==========================================
 # API: PROCESAR VENTA Y GUARDAR EN AZURE SQL
 # ==========================================
 @app.route('/api/procesar-venta', methods=['POST'])
 def procesar_venta():
-    data = request.json
-    cliente_id = data.get('cliente_id')
+    data = request.get_json(silent=True) or {}
+    cliente_id = data.get('cliente_id') or session.get('id_usuario')
     vendedor_id = data.get('vendedor_id', 1)
     almacen_id = data.get('almacen_id', 1)
     items = data.get('items', [])
-    correo_cliente = (data.get('correo') or '').strip()
+    correo_cliente = (data.get('correo') or session.get('correo') or '').strip()
 
     if not items:
         return jsonify({'error': 'El carrito está vacío'}), 400
@@ -253,7 +339,6 @@ def procesar_venta():
         total_venta = sum(item['precio'] * item['cantidad'] for item in items)
         fecha_actual = datetime.now()
 
-        # 1. Insertar cabecera en G4.VENTAS
         cursor.execute("""
             INSERT INTO G4.VENTAS (cliente_id, vendedor_id, almacen_id, fecha_venta, total)
             OUTPUT INSERTED.venta_id
@@ -262,7 +347,6 @@ def procesar_venta():
         
         venta_id = cursor.fetchone()[0]
 
-        # 2. Insertar detalles en G4.DETALLE_VENTA y descontar stock
         for item in items:
             subtotal = item['precio'] * item['cantidad']
             cursor.execute("""
@@ -279,7 +363,6 @@ def procesar_venta():
         conn.commit()
         numero_boleta = f"B001-{str(venta_id).zfill(6)}"
 
-        # 3. Si viene correo del cliente, enviar comprobante en segundos en segundo plano
         if correo_cliente and '@' in correo_cliente:
             asunto = f"Comprobante de compra {numero_boleta} - Llantas PRO"
             cuerpo = (
@@ -289,7 +372,7 @@ def procesar_venta():
                 f"Total: S/ {total_venta:,.2f}\n"
             )
             threading.Thread(
-                target=enviar_correo_smtp,
+                target=enviar_correo_seguro,
                 args=(correo_cliente, asunto, cuerpo),
                 daemon=True
             ).start()
@@ -308,6 +391,7 @@ def procesar_venta():
     finally:
         if conn:
             conn.close()
+
 
 if __name__ == '__main__':
     app.run()
