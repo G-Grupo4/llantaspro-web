@@ -721,14 +721,14 @@
     }
 
     const TIRE_CATALOG = [
-      { id: 101, brand: "Michelin", model: "Primacy 4+", size: "205/55 R16", rim: "R16", category: "Auto", price: 460.00, stock: 24, badge: "Más Vendida", img: "/static/img/llanta-default.png" },
-      { id: 102, brand: "Bridgestone", model: "Turanza T005", size: "195/65 R15", rim: "R15", category: "Auto", price: 375.00, stock: 30, badge: "Confort", img: "/static/img/llanta-default.png" },
-      { id: 103, brand: "Goodyear", model: "Wrangler All-Terrain", size: "265/70 R17", rim: "R17", category: "Camioneta 4x4", price: 690.00, stock: 16, badge: "Todo Terreno", img: "/static/img/llanta-default.png" },
-      { id: 104, brand: "Pirelli", model: "Scorpion Verde", size: "225/65 R17", rim: "R17", category: "SUV", price: 580.00, stock: 18, badge: "SUV Premium", img: "/static/img/llanta-default.png" },
-      { id: 105, brand: "Continental", model: "PowerContact 2", size: "185/65 R14", rim: "R14", category: "Auto", price: 295.00, stock: 40, badge: "Ahorro Combustible", img: "/static/img/llanta-default.png" },
-      { id: 106, brand: "Goodyear", model: "EfficientGrip SUV", size: "265/60 R18", rim: "R18", category: "SUV", price: 740.00, stock: 12, badge: "Alto Desempeño", img: "/static/img/llanta-default.png" },
-      { id: 107, brand: "Bridgestone", model: "Dueler A/T Revo 3", size: "245/70 R16", rim: "R16", category: "Camioneta 4x4", price: 615.00, stock: 20, badge: "4x4 Extremo", img: "/static/img/llanta-default.png" },
-      { id: 108, brand: "Michelin", model: "Pilot Sport 5", size: "225/45 R17", rim: "R17", category: "Auto", price: 645.00, stock: 10, badge: "Deportiva", img: "/static/img/llanta-default.png" }
+      { id: 101, brand: "Michelin", model: "Primacy 4+", size: "205/55 R16", rim: "R16", category: "Auto", price: 460.00, stock: 24, badge: "Más Vendida", img: "/static/img/michelin-primacy-4.webp" },
+      { id: 102, brand: "Bridgestone", model: "Turanza T005", size: "195/65 R15", rim: "R15", category: "Auto", price: 375.00, stock: 30, badge: "Confort", img: "/static/img/bridgestone-turanza-t005.webp" },
+      { id: 103, brand: "Goodyear", model: "Wrangler All-Terrain", size: "265/70 R17", rim: "R17", category: "Camioneta 4x4", price: 690.00, stock: 16, badge: "Todo Terreno", img: "/static/img/goodyear-wrangler-at.webp" },
+      { id: 104, brand: "Pirelli", model: "Scorpion Verde", size: "225/65 R17", rim: "R17", category: "SUV", price: 580.00, stock: 18, badge: "SUV Premium", img: "/static/img/pirelli-scorpion-verde.webp" },
+      { id: 105, brand: "Continental", model: "PowerContact 2", size: "185/65 R14", rim: "R14", category: "Auto", price: 295.00, stock: 40, badge: "Ahorro Combustible", img: "/static/img/continental-powercontact-2.webp" },
+      { id: 106, brand: "Goodyear", model: "EfficientGrip SUV", size: "265/60 R18", rim: "R18", category: "SUV", price: 740.00, stock: 12, badge: "Alto Desempeño", img: "/static/img/goodyear-efficientgrip-suv.webp" },
+      { id: 107, brand: "Bridgestone", model: "Dueler A/T Revo 3", size: "245/70 R16", rim: "R16", category: "Camioneta 4x4", price: 615.00, stock: 20, badge: "4x4 Extremo", img: "/static/img/bridgestone-dueler-revo3.webp" },
+      { id: 108, brand: "Michelin", model: "Pilot Sport 5", size: "225/45 R17", rim: "R17", category: "Auto", price: 645.00, stock: 10, badge: "Deportiva", img: "/static/img/michelin-pilot-sport-5.webp" }
     ];
 
     const VENDORS = [
@@ -1449,6 +1449,89 @@
       updateSessionHeader();
       cargarSesionMicrosoft();
     });
+
+    // =========================================================================
+    // LÓGICA DEL POPUP DE OFERTAS
+    // =========================================================================
+    function cerrarModalOferta() {
+      const modal = document.getElementById("modal-oferta");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    function agregarOfertaAlCarrito() {
+      addToEcommerceCart(101); // Michelin Primacy 4+
+      cerrarModalOferta();
+    }
+
+    // Cerrar con la tecla Escape
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") cerrarModalOferta();
+    });
+
+    // Mostrar el popup 1.2s después de cargar (una vez por sesión)
+    window.addEventListener("DOMContentLoaded", () => {
+      if (!sessionStorage.getItem("ofertaMostrada")) {
+        setTimeout(() => {
+          const modal = document.getElementById("modal-oferta");
+          if (modal) {
+            modal.classList.remove("hidden");
+            sessionStorage.setItem("ofertaMostrada", "1");
+          }
+        }, 1200);
+      }
+    });
   </script>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL POPUP DE OFERTAS                                                  -->
+  <!-- ======================================================================= -->
+  <div
+    id="modal-oferta"
+    onclick="if (event.target === this) cerrarModalOferta();"
+    class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 relative">
+      <button
+        type="button"
+        onclick="cerrarModalOferta()"
+        aria-label="Cerrar oferta"
+        class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 font-bold shadow flex items-center justify-center transition"
+      >
+        ✕
+      </button>
+
+      <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-orange-700 p-6 text-white text-center relative">
+        <span class="inline-block px-3 py-1 rounded-full text-[11px] font-black bg-orange-500 text-white uppercase tracking-wider mb-3">
+          ¡Oferta Especial!
+        </span>
+        <img
+          src="/static/img/michelin-primacy-4.webp"
+          alt="Oferta Michelin Primacy 4+"
+          class="h-32 mx-auto object-contain drop-shadow-xl mb-2 rounded-lg bg-white/10 p-1.5"
+        />
+        <h3 class="text-xl font-black leading-tight">Instalación y Balanceo GRATIS</h3>
+        <p class="text-xs text-slate-200 mt-1.5">
+          Por la compra de <strong>4 llantas</strong> en cualquier modelo. Además, aprovecha nuestra <strong>Michelin Primacy 4+</strong> desde <strong>S/ 460.00 c/u</strong>.
+        </p>
+      </div>
+
+      <div class="p-5 flex gap-2.5 bg-white">
+        <button
+          type="button"
+          onclick="cerrarModalOferta()"
+          class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+        >
+          Ver catálogo
+        </button>
+        <button
+          type="button"
+          onclick="agregarOfertaAlCarrito()"
+          class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white text-xs font-black shadow-md transition"
+        >
+          ¡Lo quiero! (+ Agregar)
+        </button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
