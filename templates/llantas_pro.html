@@ -49,7 +49,7 @@
   <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Marca Llantas PRO -->
+      <!-- Marca Llantas PRO (sin badge Azure SQL Sync) -->
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-red-600 to-orange-600 flex items-center justify-center shadow-md shadow-orange-600/20 text-white">
           <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -61,40 +61,20 @@
         <div>
           <div class="flex items-center gap-2">
             <span class="text-xl font-black tracking-tight text-slate-900">LLANTAS <span class="text-orange-600">PRO</span></span>
-            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              Azure SQL Sync
-            </span>
           </div>
           <p class="text-xs text-slate-500 font-medium">Neumáticos de Alto Rendimiento • Perú</p>
         </div>
       </div>
 
-      <!-- Selector de Modo (Autoservicio / E-Commerce vs Punto de Venta POS Vendedores) -->
-      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-        <button id="btn-mode-ecommerce" onclick="switchMode('ecommerce')"
-          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-slate-900 shadow-sm border border-slate-200/80">
-          <svg class="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          <span>Autoservicio / E-Commerce</span>
-        </button>
-
-        <button id="btn-mode-pos" onclick="switchMode('pos')"
-          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900">
-          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-          </svg>
-          <span>Punto de Venta (POS)</span>
-          <span id="badge-proformas-pos" class="px-1.5 py-0.5 text-[10px] rounded-full bg-orange-600 text-white font-extrabold">2</span>
-        </button>
-      </div>
+      <!-- Badge oculto para mantener compatibilidad con JS sin mostrar el bloque POS -->
+      <span id="badge-proformas-pos" class="hidden">2</span>
 
       <!-- Estado de Sesión Activa y Acceso rápido a Login -->
       <div class="flex items-center gap-2">
         <button id="btn-quick-login" onclick="handleHeaderLoginClick()"
           class="text-xs bg-white hover:bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-xl flex items-center gap-2 shadow-sm transition">
-          <span id="session-dot" class="w-2 h-2 rounded-full bg-blue-600"></span>
-          <span id="session-label" class="text-slate-700 font-semibold">Iniciar Sesión</span>
+          <span id="session-dot" class="w-2 h-2 rounded-full bg-orange-600"></span>
+          <span id="session-label" class="text-slate-700 font-semibold">Login Cliente</span>
         </button>
         <button id="btn-logout" onclick="logoutCurrentRole()"
           class="hidden text-xs px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold transition">
@@ -111,27 +91,30 @@
     <!-- VISTA 1: MODO E-COMMERCE / AUTOSERVICIO CLIENTE                       -->
     <!-- ===================================================================== -->
     <section id="view-ecommerce" class="space-y-6">
-      <!-- Hero Banner Promocional Luminoso -->
-      <div class="tire-pattern-light rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-        <div class="space-y-2.5 max-w-2xl">
+      <!-- Hero Banner Promocional con Imagen de Fondo -->
+      <div
+        class="relative overflow-hidden rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 bg-slate-900 bg-cover bg-center"
+        style="background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.90) 0%, rgba(15, 23, 42, 0.65) 55%, rgba(15, 23, 42, 0.30) 100%), url('/static/img/banner-llantas.jpg');"
+      >
+        <div class="relative z-10 space-y-2.5 max-w-2xl">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200 uppercase tracking-wider">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-orange-500/90 text-white border border-orange-400/50 uppercase tracking-wider">
               Instalación y Balanceo Gratis por 4 Llantas
             </span>
-            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+            <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-white/15 text-white border border-white/25 backdrop-blur-sm">
               Garantía Oficial de Fábrica
             </span>
           </div>
-          <h1 class="text-2xl sm:text-4xl font-black text-slate-900 leading-tight">
-            Encuentra la llanta ideal para tu vehículo en <span class="text-orange-600">segundos</span>
+          <h1 class="text-2xl sm:text-4xl font-black text-white leading-tight">
+            Encuentra la llanta ideal para tu vehículo en <span class="text-orange-400">segundos</span>
           </h1>
-          <p class="text-sm sm:text-base text-slate-600">
-            Arma tu cotización, genera tu <strong class="text-slate-900">Proforma al instante</strong> con código único o inicia sesión para concretar tu compra y recibir tu <strong class="text-blue-700">Boleta de Venta Electrónica</strong> directo en tu correo.
+          <p class="text-sm sm:text-base text-slate-200">
+            Arma tu cotización, genera tu <strong class="text-white">Proforma al instante</strong> con código único o inicia sesión para concretar tu compra y recibir tu <strong class="text-orange-300">Boleta de Venta Electrónica</strong> directo en tu correo.
           </p>
         </div>
-        <div class="flex flex-wrap gap-3 shrink-0">
+        <div class="relative z-10 flex flex-wrap gap-3 shrink-0">
           <button onclick="openProformasHistoryModal()"
-            class="px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-sm font-bold text-white shadow-sm transition flex items-center gap-2">
+            class="px-4 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/20 text-sm font-bold text-white shadow-sm transition flex items-center gap-2">
             <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
@@ -442,24 +425,13 @@
     <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
       <div class="flex items-start justify-between">
         <div>
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">Acceso Cliente • Paso Final</span>
-          <h3 class="text-xl font-black text-slate-900 mt-0.5">Inicia Sesión o Regístrate</h3>
+          <h3 class="text-xl font-black text-slate-900">Inicia Sesión o Regístrate</h3>
           <p class="text-xs text-slate-500 mt-1">Identifícate para concretar tu compra y recibir automáticamente tu <strong class="text-slate-700">Boleta de Venta Electrónica</strong> en tu correo.</p>
         </div>
         <button onclick="closeModal('modal-client-auth')" class="text-slate-400 hover:text-slate-700 p-1 font-bold">✕</button>
       </div>
 
       <form onsubmit="handleCustomerAuthAndCheckout(event)" class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">DNI o RUC *</label>
-          <input id="auth-client-doc" type="text" required minlength="8" maxlength="11" placeholder="Ej. 72458912"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Completo o Razón Social *</label>
-          <input id="auth-client-name" type="text" required placeholder="Ej. Ana Lucía Torres"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
-        </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Correo Electrónico (Aquí llegará tu Boleta) *</label>
           <input id="auth-client-email" type="email" required placeholder="ana.torres@gmail.com"
@@ -645,11 +617,15 @@
 
     async function handleCustomerAuthAndCheckout(event) {
       event.preventDefault();
-      const doc = document.getElementById("auth-client-doc").value.trim();
-      const name = document.getElementById("auth-client-name").value.trim();
       const email = document.getElementById("auth-client-email").value.trim();
       const password = document.getElementById("auth-client-password").value;
       const payment = document.getElementById("auth-client-payment").value;
+
+      // Valores por defecto seguros ya que se quitaron DNI/RUC y Nombre del modal de login
+      const docEl = document.getElementById("auth-client-doc");
+      const nameEl = document.getElementById("auth-client-name");
+      const doc = docEl ? docEl.value.trim() : (state.loggedCustomer?.doc || "Por definir");
+      const name = nameEl ? nameEl.value.trim() : (state.loggedCustomer?.name || email.split("@")[0]);
 
       try {
         const regRes = await fetch("/api/registro", {
@@ -745,14 +721,14 @@
     }
 
     const TIRE_CATALOG = [
-      { id: 101, brand: "Michelin", model: "Primacy 4+", size: "205/55 R16", rim: "R16", category: "Auto", price: 460.00, stock: 24, badge: "Más Vendida" },
-      { id: 102, brand: "Bridgestone", model: "Turanza T005", size: "195/65 R15", rim: "R15", category: "Auto", price: 375.00, stock: 30, badge: "Confort" },
-      { id: 103, brand: "Goodyear", model: "Wrangler All-Terrain", size: "265/70 R17", rim: "R17", category: "Camioneta 4x4", price: 690.00, stock: 16, badge: "Todo Terreno" },
-      { id: 104, brand: "Pirelli", model: "Scorpion Verde", size: "225/65 R17", rim: "R17", category: "SUV", price: 580.00, stock: 18, badge: "SUV Premium" },
-      { id: 105, brand: "Continental", model: "PowerContact 2", size: "185/65 R14", rim: "R14", category: "Auto", price: 295.00, stock: 40, badge: "Ahorro Combustible" },
-      { id: 106, brand: "Goodyear", model: "EfficientGrip SUV", size: "265/60 R18", rim: "R18", category: "SUV", price: 740.00, stock: 12, badge: "Alto Desempeño" },
-      { id: 107, brand: "Bridgestone", model: "Dueler A/T Revo 3", size: "245/70 R16", rim: "R16", category: "Camioneta 4x4", price: 615.00, stock: 20, badge: "4x4 Extremo" },
-      { id: 108, brand: "Michelin", model: "Pilot Sport 5", size: "225/45 R17", rim: "R17", category: "Auto", price: 645.00, stock: 10, badge: "Deportiva" }
+      { id: 101, brand: "Michelin", model: "Primacy 4+", size: "205/55 R16", rim: "R16", category: "Auto", price: 460.00, stock: 24, badge: "Más Vendida", img: "/static/img/llanta-default.png" },
+      { id: 102, brand: "Bridgestone", model: "Turanza T005", size: "195/65 R15", rim: "R15", category: "Auto", price: 375.00, stock: 30, badge: "Confort", img: "/static/img/llanta-default.png" },
+      { id: 103, brand: "Goodyear", model: "Wrangler All-Terrain", size: "265/70 R17", rim: "R17", category: "Camioneta 4x4", price: 690.00, stock: 16, badge: "Todo Terreno", img: "/static/img/llanta-default.png" },
+      { id: 104, brand: "Pirelli", model: "Scorpion Verde", size: "225/65 R17", rim: "R17", category: "SUV", price: 580.00, stock: 18, badge: "SUV Premium", img: "/static/img/llanta-default.png" },
+      { id: 105, brand: "Continental", model: "PowerContact 2", size: "185/65 R14", rim: "R14", category: "Auto", price: 295.00, stock: 40, badge: "Ahorro Combustible", img: "/static/img/llanta-default.png" },
+      { id: 106, brand: "Goodyear", model: "EfficientGrip SUV", size: "265/60 R18", rim: "R18", category: "SUV", price: 740.00, stock: 12, badge: "Alto Desempeño", img: "/static/img/llanta-default.png" },
+      { id: 107, brand: "Bridgestone", model: "Dueler A/T Revo 3", size: "245/70 R16", rim: "R16", category: "Camioneta 4x4", price: 615.00, stock: 20, badge: "4x4 Extremo", img: "/static/img/llanta-default.png" },
+      { id: 108, brand: "Michelin", model: "Pilot Sport 5", size: "225/45 R17", rim: "R17", category: "Auto", price: 645.00, stock: 10, badge: "Deportiva", img: "/static/img/llanta-default.png" }
     ];
 
     const VENDORS = [
@@ -861,13 +837,13 @@
       if (newMode === "ecommerce") {
         viewEco.classList.remove("hidden");
         viewPos.classList.add("hidden");
-        btnEco.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-slate-900 shadow-sm border border-slate-200/80";
-        btnPos.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900";
+        if (btnEco) btnEco.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-slate-900 shadow-sm border border-slate-200/80";
+        if (btnPos) btnPos.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900";
       } else {
         viewEco.classList.add("hidden");
         viewPos.classList.remove("hidden");
-        btnPos.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-slate-900 shadow-sm border border-slate-200/80";
-        btnEco.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900";
+        if (btnPos) btnPos.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-slate-900 shadow-sm border border-slate-200/80";
+        if (btnEco) btnEco.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-600 hover:text-slate-900";
         updatePosViews();
       }
       updateSessionHeader();
@@ -958,8 +934,14 @@
               <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-100 text-slate-800 border border-slate-200">${tire.brand}</span>
               <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">${tire.badge}</span>
             </div>
-            <div class="my-3 h-28 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center relative overflow-hidden">
-              <svg class="w-16 h-16 text-slate-700 group-hover:text-orange-600 group-hover:rotate-45 transition-all duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <div class="my-3 h-36 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center relative overflow-hidden p-2">
+              <img
+                src="${tire.img || '/static/img/llanta-default.png'}"
+                alt="${tire.brand} ${tire.model}"
+                class="h-full w-auto object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+              />
+              <svg style="display:none;" class="w-16 h-16 text-slate-700 group-hover:text-orange-600 transition-all duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <circle cx="12" cy="12" r="9.5" />
                 <circle cx="12" cy="12" r="5" />
                 <circle cx="12" cy="12" r="1.5" />
@@ -1114,8 +1096,6 @@
       }
 
       if (state.loggedCustomer) {
-        document.getElementById("auth-client-doc").value = state.loggedCustomer.doc;
-        document.getElementById("auth-client-name").value = state.loggedCustomer.name;
         document.getElementById("auth-client-email").value = state.loggedCustomer.email;
       }
       openModal("modal-client-auth");
@@ -1235,7 +1215,8 @@
 
     function updatePendingProformasBadge() {
       const pendingCount = state.proformas.filter(p => p.status === "PENDIENTE").length;
-      document.getElementById("badge-proformas-pos").textContent = pendingCount;
+      const badge = document.getElementById("badge-proformas-pos");
+      if (badge) badge.textContent = pendingCount;
     }
 
     function updatePosKPIs() {
