@@ -49,7 +49,7 @@
   <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Marca Llantas PRO (sin badge Azure SQL Sync) -->
+      <!-- Marca Llantas PRO -->
       <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-red-600 to-orange-600 flex items-center justify-center shadow-md shadow-orange-600/20 text-white">
           <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -66,7 +66,7 @@
         </div>
       </div>
 
-      <!-- Badge oculto para mantener compatibilidad con JS sin mostrar el bloque POS -->
+      <!-- Badge oculto para mantener compatibilidad con JS -->
       <span id="badge-proformas-pos" class="hidden">2</span>
 
       <!-- Estado de Sesión Activa y Acceso rápido a Login -->
@@ -273,147 +273,150 @@
         </form>
       </div>
 
-      <!-- PANEL OPERATIVO DEL VENDEDOR LOGUEADO -->
-      <div id="pos-dashboard" class="hidden space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-            <p class="text-xs text-slate-500 font-semibold">Vendedor Activo</p>
-            <p id="pos-vendor-name" class="text-base font-extrabold text-slate-900 mt-1">-</p>
-            <p id="pos-vendor-branch" class="text-xs text-blue-700 font-semibold mt-0.5">-</p>
+      <!-- PANEL OPERATIVO DEL VENDEDOR LOGUEADO (NUEVO DISEÑO BIZAGI) -->
+      <div id="pos-dashboard" class="hidden bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden shadow-lg flex flex-col md:flex-row min-h-[680px]">
+
+        <!-- PANEL IZQUIERDO DEL VENDEDOR (SOLO 2 OPCIONES: NUEVA ORDEN Y ÓRDENES) -->
+        <aside class="w-full md:w-56 bg-[#0b132b] text-slate-200 flex flex-col shrink-0">
+          <div class="px-4 py-4 border-b border-slate-800/80">
+            <p class="text-sm font-black text-white leading-tight">Panel Vendedor</p>
+            <p id="pos-vendor-name" class="text-xs text-orange-400 font-bold mt-0.5">-</p>
+            <p id="pos-vendor-branch" class="text-[11px] text-slate-400 mt-0.5">-</p>
           </div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-            <p class="text-xs text-slate-500 font-semibold">Ventas del Día (Boletas)</p>
-            <p id="pos-kpi-sales-total" class="text-2xl font-black text-emerald-600 mt-1">S/ 0.00</p>
-            <p id="pos-kpi-sales-count" class="text-xs text-slate-500 mt-0.5">0 comprobantes emitidos</p>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-            <p class="text-xs text-slate-500 font-semibold">Proformas Pendientes</p>
-            <p id="pos-kpi-proformas" class="text-2xl font-black text-orange-600 mt-1">0</p>
-            <p class="text-xs text-slate-500 mt-0.5">Listas para cobrar en caja</p>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
-            <p class="text-xs text-slate-500 font-semibold">Estado Base de Datos</p>
-            <p class="text-base font-extrabold text-slate-900 mt-1 flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>Conectado (G4.VENTAS)</span>
+
+          <nav class="p-3 space-y-1.5 flex-1">
+            <button id="tab-pos-directa" onclick="switchPosTab('directa')"
+              class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition">
+              <span>+</span>
+              <span>Nueva orden</span>
+            </button>
+
+            <button id="tab-pos-proformas" onclick="switchPosTab('proformas')"
+              class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
+              <span>Órdenes</span>
+              <span id="pos-kpi-proformas" class="px-2 py-0.5 text-[10px] font-black rounded-full bg-orange-500/20 text-orange-300">0</span>
+            </button>
+          </nav>
+
+          <div class="p-3.5 border-t border-slate-800/80 text-[11px] text-slate-400 space-y-1">
+            <p>Ventas del día: <strong id="pos-kpi-sales-total" class="text-emerald-400">S/ 0.00</strong></p>
+            <p id="pos-kpi-sales-count" class="text-[10px]">0 comprobantes</p>
+            <p class="flex items-center gap-1.5 pt-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>G4.VENTAS conectado</span>
             </p>
-            <p class="text-xs text-slate-500 mt-0.5">Sincronización en tiempo real</p>
           </div>
-        </div>
+        </aside>
 
-        <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-          <button onclick="switchPosTab('proformas')" id="tab-pos-proformas"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white shadow-sm transition">
-            📋 Proformas de Clientes (Web / Mostrador)
-          </button>
-          <button onclick="switchPosTab('directa')" id="tab-pos-directa"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:text-slate-900 border border-slate-200 transition">
-            ⚡ Nueva Venta Directa en Mostrador
-          </button>
-          <button onclick="switchPosTab('historial')" id="tab-pos-historial"
-            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:text-slate-900 border border-slate-200 transition">
-            🧾 Historial de Boletas Emitidas
-          </button>
-        </div>
+        <!-- ÁREA PRINCIPAL DEL VENDEDOR -->
+        <div class="flex-1 flex flex-col min-w-0">
 
-        <!-- SUB-VISTA POS 1: PROFORMAS PENDIENTES -->
-        <div id="pos-subview-proformas" class="space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 class="text-lg font-extrabold text-slate-900">Proformas Generadas por Clientes</h3>
-              <p class="text-xs text-slate-500">Busca el código de proforma del cliente (ej. <strong class="text-slate-800">PROF-2026-001</strong>) para cargarla en caja y emitir su Boleta de Venta.</p>
+          <!-- BARRA DE PROCESOS BIZAGI (STEPPER DINÁMICO) -->
+          <div class="bg-white border-b border-slate-200 px-5 py-4">
+            <div id="pos-bizagi-stepper" class="grid grid-cols-5 gap-2 items-start"></div>
+          </div>
+
+          <!-- SUB-VISTA 1: NUEVA ORDEN (MODELOS DE LLANTAS + PANEL DERECHO VENTA/TOTAL) -->
+          <div id="pos-subview-directa" class="flex-1 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-8 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-slate-200 rounded-xl p-3">
+                <h3 class="text-sm font-black text-slate-900">Modelos de Llantas</h3>
+                <input id="pos-product-search" type="text" oninput="renderPosQuickProducts()" placeholder="Filtrar medida o marca..."
+                  class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+              </div>
+              <div id="pos-quick-products" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[520px] overflow-y-auto pr-1"></div>
             </div>
-            <input id="pos-search-proforma" type="text" oninput="renderPosProformas()" placeholder="Buscar código PROF-2026-... o cliente..."
-              class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 w-full sm:w-80 shadow-sm focus:outline-none focus:border-blue-600" />
-          </div>
 
-          <div id="pos-proformas-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-        </div>
+            <!-- PANEL DERECHO: VENTA + TOTAL -->
+            <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+              <h3 class="text-sm font-black text-slate-900 border-b border-slate-200 pb-2">Venta</h3>
+              <div id="pos-cart-items" class="space-y-2 max-h-44 overflow-y-auto"></div>
 
-        <!-- SUB-VISTA POS 2: VENTA DIRECTA EN MOSTRADOR -->
-        <div id="pos-subview-directa" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h3 class="text-base font-extrabold text-slate-900">Seleccionar Llantas del Inventario</h3>
-              <input id="pos-product-search" type="text" oninput="renderPosQuickProducts()" placeholder="Filtrar medida o marca..."
-                class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
-            </div>
-            <div id="pos-quick-products" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
-          </div>
-
-          <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-            <h3 class="text-base font-extrabold text-slate-900 border-b border-slate-200 pb-2">Facturación en Caja</h3>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">DNI o RUC Cliente *</label>
-                <input id="pos-client-doc" type="text" placeholder="Ej. 45891234"
-                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
+              <div class="border-t border-slate-200 pt-2.5 space-y-1 text-xs">
+                <div class="flex justify-between text-slate-500">
+                  <span>Subtotal:</span>
+                  <span id="pos-cart-subtotal" class="font-semibold text-slate-700">S/ 0.00</span>
+                </div>
+                <div class="flex justify-between text-slate-500">
+                  <span>IGV (18%):</span>
+                  <span id="pos-cart-igv" class="font-semibold text-slate-700">S/ 0.00</span>
+                </div>
+                <div class="flex justify-between text-base font-black text-slate-900 pt-1.5 border-t border-slate-200">
+                  <span>Total:</span>
+                  <span id="pos-cart-total" class="text-orange-600">S/ 0.00</span>
+                </div>
               </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre / Razón Social *</label>
-                <input id="pos-client-name" type="text" placeholder="Ej. Carlos Mendoza"
-                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Correo Electrónico (Envío Boleta) *</label>
-                <input id="pos-client-email" type="email" placeholder="cliente@correo.com"
-                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Método de Pago</label>
+
+              <div class="space-y-2 border-t border-slate-200 pt-2.5">
+                <input id="pos-client-doc" type="text" placeholder="DNI o RUC Cliente *"
+                  class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs focus:bg-white focus:outline-none focus:border-blue-600" />
+                <input id="pos-client-name" type="text" placeholder="Nombre / Razón Social *"
+                  class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs focus:bg-white focus:outline-none focus:border-blue-600" />
+                <input id="pos-client-email" type="email" placeholder="Correo (envío boleta) *"
+                  class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs focus:bg-white focus:outline-none focus:border-blue-600" />
                 <select id="pos-payment-method"
-                  class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600">
+                  class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs focus:bg-white focus:outline-none focus:border-blue-600">
                   <option value="Tarjeta Crédito / Débito">Tarjeta Crédito / Débito</option>
                   <option value="Yape / Plin QR">Yape / Plin QR</option>
                   <option value="Efectivo Soles">Efectivo Soles (S/)</option>
                   <option value="Transferencia Bancaria">Transferencia Bancaria</option>
                 </select>
               </div>
-            </div>
 
-            <div class="border-t border-slate-200 pt-3">
-              <p class="text-xs font-bold text-slate-600 mb-2">Detalle de Venta:</p>
-              <div id="pos-cart-items" class="space-y-2 max-h-44 overflow-y-auto"></div>
+              <button onclick="processPosDirectSale()"
+                class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow transition">
+                Cobrar y Emitir Boleta Electrónica
+              </button>
             </div>
-
-            <div class="border-t border-slate-200 pt-3 flex items-center justify-between">
-              <span class="text-sm font-bold text-slate-700">Total a Cobrar:</span>
-              <span id="pos-cart-total" class="text-xl font-black text-orange-600">S/ 0.00</span>
-            </div>
-
-            <button onclick="processPosDirectSale()"
-              class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-orange-600 hover:from-red-500 hover:to-orange-500 text-white font-black text-sm shadow-md shadow-orange-600/20 transition">
-              Cobrar y Enviar Boleta Electrónica
-            </button>
           </div>
+
+          <!-- SUB-VISTA 2: ÓRDENES (SEGUIMIENTO + PANEL DERECHO VENTA/TOTAL) -->
+          <div id="pos-subview-proformas" class="hidden flex-1 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-8 space-y-4">
+              <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <p id="pos-active-order-code" class="text-[11px] font-bold text-blue-600 uppercase">-</p>
+                    <h3 class="text-sm font-black text-slate-900">Siguiente paso del proceso</h3>
+                  </div>
+                  <span id="pos-active-order-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">-</span>
+                </div>
+                <p id="pos-active-order-desc" class="text-xs text-slate-600">-</p>
+                <div id="pos-active-order-buttons" class="flex flex-wrap gap-2 pt-1"></div>
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-sm font-black text-slate-900">Órdenes registradas</h3>
+                  <input id="pos-search-proforma" type="text" oninput="renderPosProformas()" placeholder="Buscar PROF-2026-... o cliente"
+                    class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs focus:bg-white focus:outline-none focus:border-blue-600" />
+                </div>
+                <div id="pos-proformas-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <!-- PANEL DERECHO: VENTA + TOTAL + EVENTOS -->
+            <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="text-sm font-black text-slate-900">Venta</h3>
+                <button onclick="openPosSelectedReceipt()" class="text-[11px] font-bold text-blue-600 hover:underline">Ver boleta</button>
+              </div>
+              <div id="pos-selected-items" class="space-y-1.5 text-xs"></div>
+              <div class="border-t border-slate-200 pt-2 space-y-1 text-xs">
+                <div class="flex justify-between text-slate-500"><span>Subtotal:</span><span id="pos-selected-sub">S/ 0.00</span></div>
+                <div class="flex justify-between text-slate-500"><span>IGV (18%):</span><span id="pos-selected-igv">S/ 0.00</span></div>
+                <div class="flex justify-between text-base font-black text-slate-900 pt-1 border-t"><span>Total:</span><span id="pos-selected-total" class="text-orange-600">S/ 0.00</span></div>
+              </div>
+              <div class="border-t border-slate-200 pt-2.5 space-y-1.5">
+                <p class="text-[11px] font-black text-slate-700 uppercase">Eventos de la Venta</p>
+                <div id="pos-selected-events" class="space-y-1.5 max-h-44 overflow-y-auto text-[11px]"></div>
+              </div>
+            </div>
+          </div>
+
         </div>
-
-        <!-- SUB-VISTA POS 3: HISTORIAL DE BOLETAS -->
-        <div id="pos-subview-historial" class="hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-extrabold text-slate-900">Registro de Ventas y Boletas Emitidas</h3>
-            <span class="text-xs text-slate-500">Sincronizado con tabla <code class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-bold border border-blue-200">G4.VENTAS</code></span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead>
-                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600">
-                  <th class="py-3 px-3 rounded-tl-lg">N° Boleta</th>
-                  <th class="py-3 px-3">Fecha / Hora</th>
-                  <th class="py-3 px-3">Cliente</th>
-                  <th class="py-3 px-3">Canal / Vendedor</th>
-                  <th class="py-3 px-3">Método Pago</th>
-                  <th class="py-3 px-3 text-right">Total</th>
-                  <th class="py-3 px-3 text-center rounded-tr-lg">Comprobante</th>
-                </tr>
-              </thead>
-              <tbody id="pos-sales-history-body" class="divide-y divide-slate-200"></tbody>
-            </table>
-          </div>
-        </div>
-
       </div>
+
     </section>
 
   </main>
@@ -615,13 +618,189 @@
       }
     }
 
+    // =========================================================================
+    // NUEVA LÓGICA EXCLUSIVA DEL PANEL VENDEDOR (BIZAGI)
+    // =========================================================================
+    const POS_BIZAGI_STEPS = [
+      { label: "Proforma", desc: "El cliente arma su pedido o el vendedor registra la solicitud con subtotal e IGV." },
+      { label: "Ajuste / Aprobación", desc: "¿Acepta la proforma? Puedes ajustar productos/condiciones o aprobar para pasar al pago." },
+      { label: "Pago", desc: "Procesa el pago con Tarjeta / Yape / Pasarela o confirma efectivo en caja." },
+      { label: "Boleta y Stock", desc: "Registra pago y venta en G4.VENTAS, descuenta stock y emite boleta." },
+      { label: "Finalizada", desc: "Pipeline Fabric ejecutado, Power BI actualizado y correo M365 enviado." }
+    ];
+
+    let posSelectedOrderCode = null;
+
+    function renderPosStepper(currentStep = 0) {
+      const el = document.getElementById("pos-bizagi-stepper");
+      if (!el) return;
+      el.innerHTML = POS_BIZAGI_STEPS.map((s, idx) => {
+        const done = idx < currentStep;
+        const active = idx === currentStep;
+        const circle = done
+          ? "bg-emerald-500 border-emerald-500 text-white"
+          : active
+          ? "bg-blue-600 border-blue-600 text-white ring-4 ring-blue-100"
+          : "bg-white border-slate-300 text-slate-400";
+        const line = idx < currentStep ? "bg-emerald-500" : "bg-slate-200";
+        const txt = active ? "text-slate-900 font-extrabold" : done ? "text-emerald-700 font-semibold" : "text-slate-400";
+        return `
+          <div class="flex flex-col items-center relative">
+            ${idx < POS_BIZAGI_STEPS.length - 1 ? `<div class="h-0.5 ${line} absolute top-3.5 left-1/2 w-full z-0"></div>` : ""}
+            <div class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-[11px] font-black z-10 ${circle}">${done ? "✓" : idx + 1}</div>
+            <span class="mt-1.5 text-[10px] sm:text-[11px] text-center leading-tight ${txt}">${s.label}</span>
+          </div>`;
+      }).join("");
+    }
+
+    function switchPosTab(tabName) {
+      const subDirecta = document.getElementById("pos-subview-directa");
+      const subProformas = document.getElementById("pos-subview-proformas");
+      const btnDirecta = document.getElementById("tab-pos-directa");
+      const btnProformas = document.getElementById("tab-pos-proformas");
+      if (!subDirecta || !subProformas) return;
+
+      if (tabName === "directa") {
+        subDirecta.classList.remove("hidden");
+        subProformas.classList.add("hidden");
+        btnDirecta.className = "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition";
+        btnProformas.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/80 hover:text-white transition";
+        renderPosStepper(0);
+      } else {
+        subDirecta.classList.add("hidden");
+        subProformas.classList.remove("hidden");
+        btnProformas.className = "w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition";
+        btnDirecta.className = "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800/80 hover:text-white transition";
+        renderPosProformas();
+      }
+    }
+
+    function renderPosQuickProducts() {
+      const q = (document.getElementById("pos-product-search")?.value || "").toLowerCase();
+      const box = document.getElementById("pos-quick-products");
+      if (!box) return;
+      const items = TIRE_CATALOG.filter(p => (p.brand + " " + p.model + " " + p.size).toLowerCase().includes(q));
+      box.innerHTML = items.map(p => `
+        <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="h-28 rounded-lg bg-slate-50 border border-slate-200 overflow-hidden relative mb-2">
+              <img src="${p.img || ''}" alt="${p.brand} ${p.model}" class="w-full h-full object-cover object-center" />
+              <span class="absolute bottom-1.5 right-1.5 text-[10px] font-black bg-white/95 px-2 py-0.5 rounded border border-slate-200">${p.size}</span>
+            </div>
+            <p class="text-xs font-extrabold text-slate-900">${p.brand} ${p.model}</p>
+            <p class="text-[11px] text-slate-500">Stock: <strong>${p.stock}</strong></p>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
+            <span class="text-sm font-black text-orange-600">${formatPEN(p.price)}</span>
+            <button onclick="addToPosCart(${p.id})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-orange-600 text-white text-[11px] font-bold transition">+ Añadir</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderPosCart() {
+      const c = document.getElementById("pos-cart-items");
+      if (!c) return;
+      if (!state.posCart.length) {
+        c.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-4 bg-slate-50 rounded-lg border border-dashed">Sin llantas en caja.</p>`;
+      } else {
+        c.innerHTML = state.posCart.map((item, i) => `
+          <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between text-xs">
+            <span><strong>${item.qty}x</strong> ${item.brand} ${item.size}</span>
+            <button onclick="state.posCart.splice(${i}, 1); renderPosCart()" class="text-rose-600 font-bold">✕</button>
+          </div>
+        `).join("");
+      }
+      const total = state.posCart.reduce((a, i) => a + i.price * i.qty, 0);
+      const sub = total / 1.18;
+      const subEl = document.getElementById("pos-cart-subtotal");
+      const igvEl = document.getElementById("pos-cart-igv");
+      if (subEl) subEl.textContent = formatPEN(sub);
+      if (igvEl) igvEl.textContent = formatPEN(total - sub);
+      document.getElementById("pos-cart-total").textContent = formatPEN(total);
+    }
+
+    function getOrderStep(prf) {
+      if (typeof prf.step === "number") return prf.step;
+      return prf.status === "FACTURADA" ? 3 : 1;
+    }
+
+    function renderPosProformas() {
+      const q = (document.getElementById("pos-search-proforma")?.value || "").toLowerCase();
+      const list = document.getElementById("pos-proformas-list");
+      if (!list) return;
+      const filtered = state.proformas.filter(p => (p.code + " " + p.clientName).toLowerCase().includes(q));
+      if (!posSelectedOrderCode && filtered.length) posSelectedOrderCode = filtered[0].code;
+
+      list.innerHTML = filtered.map(prf => {
+        const st = getOrderStep(prf);
+        const active = prf.code === posSelectedOrderCode;
+        return `
+          <div onclick="posSelectedOrderCode='${prf.code}'; renderPosProformas();"
+            class="cursor-pointer p-3 rounded-xl border transition flex items-center justify-between ${active ? 'bg-blue-50 border-blue-400' : 'bg-slate-50 border-slate-200 hover:bg-white'}">
+            <div>
+              <span class="text-xs font-black text-slate-900">${prf.code}</span>
+              <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border text-blue-700">${POS_BIZAGI_STEPS[st].label}</span>
+              <p class="text-[11px] text-slate-500 mt-0.5">${prf.clientName}</p>
+            </div>
+            <span class="text-xs font-black text-orange-600">${formatPEN(prf.total)}</span>
+          </div>`;
+      }).join("");
+
+      const sel = state.proformas.find(p => p.code === posSelectedOrderCode) || filtered[0];
+      if (!sel) return;
+      const step = getOrderStep(sel);
+      renderPosStepper(step);
+      document.getElementById("pos-active-order-code").textContent = sel.code;
+      document.getElementById("pos-active-order-badge").textContent = POS_BIZAGI_STEPS[step].label;
+      document.getElementById("pos-active-order-desc").textContent = POS_BIZAGI_STEPS[step].desc;
+
+      const btns = document.getElementById("pos-active-order-buttons");
+      if (step <= 1) {
+        btns.innerHTML = `<button onclick="advancePosOrder('${sel.code}', 2, 'Proforma aprobada', 'Cliente')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Aprobar proforma e ir a Pago →</button>
+                          <button onclick="loadProformaIntoPosCart('${sel.code}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Ajustar en caja</button>`;
+      } else if (step === 2) {
+        btns.innerHTML = `<button onclick="advancePosOrder('${sel.code}', 3, 'Pago aprobado (Tarjeta/Yape)', 'Pasarela')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Pagar con Tarjeta / Yape →</button>
+                          <button onclick="advancePosOrder('${sel.code}', 3, 'Efectivo confirmado en caja', 'Vendedor')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Confirmar Efectivo</button>`;
+      } else if (step === 3) {
+        btns.innerHTML = `<button onclick="advancePosOrder('${sel.code}', 4, 'Fabric, Power BI y M365 completados', 'Sistema')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Finalizar y Actualizar Power BI ✓</button>`;
+      } else {
+        btns.innerHTML = `<span class="text-xs font-bold text-emerald-700">✓ Orden finalizada</span>`;
+      }
+
+      document.getElementById("pos-selected-items").innerHTML = sel.items.map(i => `<div class="flex justify-between"><span><strong>${i.qty}x</strong> ${i.brand} ${i.size}</span><strong>${formatPEN(i.price * i.qty)}</strong></div>`).join("");
+      const sub = sel.total / 1.18;
+      document.getElementById("pos-selected-sub").textContent = formatPEN(sub);
+      document.getElementById("pos-selected-igv").textContent = formatPEN(sel.total - sub);
+      document.getElementById("pos-selected-total").textContent = formatPEN(sel.total);
+      const evs = sel.events || [{ estado: "Proforma generada", actor: "Sistema", fecha: sel.date }];
+      document.getElementById("pos-selected-events").innerHTML = evs.map(e => `<div class="flex justify-between border-b border-slate-100 pb-1"><span><strong>${e.estado}</strong> (${e.actor})</span><span class="text-slate-400">${e.fecha}</span></div>`).join("");
+    }
+
+    function advancePosOrder(code, nextStep, label, actor) {
+      const prf = state.proformas.find(p => p.code === code);
+      if (!prf) return;
+      prf.step = nextStep;
+      if (nextStep >= 3) prf.status = "FACTURADA";
+      if (!prf.events) prf.events = [{ estado: "Proforma generada", actor: "Sistema", fecha: prf.date }];
+      prf.events.push({ estado: label, actor, fecha: getCurrentTimestamp() });
+      updatePendingProformasBadge();
+      updatePosKPIs();
+      renderPosProformas();
+      showToast("Estado actualizado", `${code} pasó a ${POS_BIZAGI_STEPS[nextStep].label}`);
+    }
+
+    function openPosSelectedReceipt() {
+      const prf = state.proformas.find(p => p.code === posSelectedOrderCode);
+      if (prf) showDocumentPreview(prf.status === "FACTURADA" ? "BOLETA" : "PROFORMA", { ...prf, boleta: prf.code, payment: "Según orden" });
+    }
+
     async function handleCustomerAuthAndCheckout(event) {
       event.preventDefault();
       const email = document.getElementById("auth-client-email").value.trim();
       const password = document.getElementById("auth-client-password").value;
       const payment = document.getElementById("auth-client-payment").value;
-      
-      // Si es vendedor, derivar directo al Terminal POS
+
       const vendor = VENDORS.find(v => v.email === email.toLowerCase() && v.pass === password.trim());
       if (vendor) {
         state.loggedVendor = vendor;
@@ -631,7 +810,7 @@
         showToast("Bienvenido al POS", `Sesión iniciada como ${vendor.name}`);
         return;
       }
-      // Valores por defecto seguros ya que se quitaron DNI/RUC y Nombre del modal de login
+
       const docEl = document.getElementById("auth-client-doc");
       const nameEl = document.getElementById("auth-client-name");
       const doc = docEl ? docEl.value.trim() : (state.loggedCustomer?.doc || "Por definir");
@@ -944,7 +1123,7 @@
               <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-100 text-slate-800 border border-slate-200">${tire.brand}</span>
               <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200">${tire.badge}</span>
             </div>
-           <div class="my-3 h-44 rounded-xl bg-white border border-slate-200/80 relative overflow-hidden">
+            <div class="my-3 h-44 rounded-xl bg-white border border-slate-200/80 relative overflow-hidden">
               <img
                 src="${tire.img || '/static/img/llanta-default.png'}"
                 alt="${tire.brand} ${tire.model}"
@@ -1223,6 +1402,7 @@
       renderPosQuickProducts();
       renderPosCart();
       renderPosSalesHistory();
+      renderPosStepper(0);
     }
 
     function updatePendingProformasBadge() {
@@ -1239,57 +1419,6 @@
       document.getElementById("pos-kpi-proformas").textContent = pendingProformas;
     }
 
-    function switchPosTab(tabName) {
-      ["proformas", "directa", "historial"].forEach(t => {
-        const subview = document.getElementById(`pos-subview-${t}`);
-        const btn = document.getElementById(`tab-pos-${t}`);
-        if (t === tabName) {
-          subview.classList.remove("hidden");
-          btn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-700 text-white shadow-sm transition";
-        } else {
-          subview.classList.add("hidden");
-          btn.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 hover:text-slate-900 border border-slate-200 transition";
-        }
-      });
-    }
-
-    function renderPosProformas() {
-      const query = document.getElementById("pos-search-proforma").value.toLowerCase();
-      const list = document.getElementById("pos-proformas-list");
-      const filtered = state.proformas.filter(p =>
-        p.code.toLowerCase().includes(query) || p.clientName.toLowerCase().includes(query)
-      );
-
-      list.innerHTML = filtered.map(prf => `
-        <div class="bg-white border ${prf.status === 'PENDIENTE' ? 'border-orange-300 shadow-sm' : 'border-slate-200 opacity-75'} rounded-2xl p-5 flex flex-col justify-between gap-4">
-          <div>
-            <div class="flex items-center justify-between">
-              <span class="text-base font-black text-slate-900">${prf.code}</span>
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${prf.status === 'PENDIENTE' ? 'bg-orange-50 text-orange-700 border border-orange-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
-                ${prf.status}
-              </span>
-            </div>
-            <p class="text-xs text-slate-500 mt-1">Cliente: <strong class="text-slate-800">${prf.clientName}</strong> (${prf.clientDoc})</p>
-            <p class="text-xs text-slate-500">Correo: ${prf.clientEmail} • ${prf.date}</p>
-            <div class="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs text-slate-700">
-              ${prf.items.map(i => `<p>• <strong>${i.qty}x</strong> ${i.brand} ${i.model} (${i.size})</p>`).join("")}
-            </div>
-          </div>
-          <div class="flex items-center justify-between border-t border-slate-100 pt-3">
-            <span class="text-lg font-black text-orange-600">${formatPEN(prf.total)}</span>
-            ${prf.status === "PENDIENTE" ? `
-              <button onclick="loadProformaIntoPosCart('${prf.code}')"
-                class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white font-bold text-xs shadow-sm transition">
-                Cargar a Caja y Facturar →
-              </button>
-            ` : `
-              <span class="text-xs text-emerald-700 font-bold">✓ Ya convertida en venta</span>
-            `}
-          </div>
-        </div>
-      `).join("");
-    }
-
     function loadProformaIntoPosCart(proformaCode) {
       const prf = state.proformas.find(p => p.code === proformaCode);
       if (!prf) return;
@@ -1301,26 +1430,6 @@
       switchPosTab("directa");
       renderPosCart();
       showToast("Proforma cargada", `${proformaCode} lista en caja para emitir boleta.`, "info");
-    }
-
-    function renderPosQuickProducts() {
-      const query = document.getElementById("pos-product-search").value.toLowerCase();
-      const container = document.getElementById("pos-quick-products");
-      const items = TIRE_CATALOG.filter(p =>
-        p.size.toLowerCase().includes(query) || p.brand.toLowerCase().includes(query) || p.model.toLowerCase().includes(query)
-      );
-      container.innerHTML = items.map(p => `
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
-          <div>
-            <p class="text-xs font-extrabold text-slate-900">${p.brand} ${p.model} <span class="text-orange-600">(${p.size})</span></p>
-            <p class="text-[11px] text-slate-500">Stock: <strong class="text-slate-700">${p.stock} unid.</strong> • Precio: <strong class="text-slate-900">${formatPEN(p.price)}</strong></p>
-          </div>
-          <button onclick="addToPosCart(${p.id})"
-            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-orange-600 text-white text-xs font-bold transition">
-            + Añadir
-          </button>
-        </div>
-      `).join("");
     }
 
     function addToPosCart(productId) {
@@ -1337,26 +1446,6 @@
         state.posCart.push({ ...prod, qty: 1 });
       }
       renderPosCart();
-    }
-
-    function renderPosCart() {
-      const container = document.getElementById("pos-cart-items");
-      if (state.posCart.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl border border-dashed border-slate-200">Sin productos seleccionados en caja.</p>`;
-        document.getElementById("pos-cart-total").textContent = "S/ 0.00";
-        return;
-      }
-      container.innerHTML = state.posCart.map((item, index) => `
-        <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex items-center justify-between text-xs">
-          <div>
-            <span class="font-bold text-slate-900">${item.qty}x ${item.brand} ${item.size}</span>
-            <span class="text-slate-500 block font-medium">${formatPEN(item.price * item.qty)}</span>
-          </div>
-          <button onclick="state.posCart.splice(${index}, 1); renderPosCart()" class="text-rose-600 hover:text-rose-800 font-bold">✕</button>
-        </div>
-      `).join("");
-      const total = state.posCart.reduce((acc, i) => acc + (i.price * i.qty), 0);
-      document.getElementById("pos-cart-total").textContent = formatPEN(total);
     }
 
     function processPosDirectSale() {
@@ -1411,6 +1500,7 @@
 
     function renderPosSalesHistory() {
       const tbody = document.getElementById("pos-sales-history-body");
+      if (!tbody) return;
       tbody.innerHTML = state.salesHistory.map(s => `
         <tr class="hover:bg-slate-50">
           <td class="py-3 px-3 font-extrabold text-orange-600">${s.boleta}</td>
